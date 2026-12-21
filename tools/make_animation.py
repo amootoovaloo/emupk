@@ -3,7 +3,7 @@
     python tools/make_animation.py class     # one CLASS run: docs/data/animation.npz
     python tools/make_animation.py light     # docs/_static/emupk-light.mp4 (or dark)
 
-It shows k P(k) today. Every curve is a prediction of the emulator. The dashed curve is CLASS, at the
+It shows k P(k). Every curve is a prediction of the emulator. The dashed curve is CLASS, at the
 cosmology where the parameters stop. Needs matplotlib and ffmpeg.
 """
 
@@ -20,6 +20,7 @@ from matplotlib.colors import to_rgba
 from paths import ROOT
 
 from emupk import Emulator, Setup
+from emupk.cosmology.background import Background
 from emupk.plotting import PARAMETERS, use_style
 
 CLASS_FILE = ROOT / "docs" / "data" / "animation.npz"
@@ -28,13 +29,15 @@ K = np.geomspace(2.5e-3, 10, 600)
 
 START = {"omega_cdm": 0.145, "omega_b": 0.0225, "ln10^{10}A_s": 3.15, "n_s": 1.0, "h": 0.72}
 STOP = {"omega_cdm": 0.118, "omega_b": 0.0205, "ln10^{10}A_s": 3.38, "n_s": 0.96, "h": 0.78}
-LABELS = {**PARAMETERS, "ln10^{10}A_s": "$A_s$"}
+LABELS = {**PARAMETERS, "ln10^{10}A_s": "$A_s$", "z": "$z$"}
+Z_MAX = 3.0
 MEANING = {
     "omega_cdm": "how much dark matter there is",
     "omega_b": "how much ordinary matter there is",
     "ln10^{10}A_s": "how strong the first fluctuations were",
     "n_s": "how they were spread over scales",
     "h": "how fast the Universe expands today",
+    "z": "today",
 }
 THEMES = {
     "light": dict(back="#ffffff", text="#16191f", soft="#8a93a3", track="#dfe5ee", line="#1f5eb8", trail="#7fb2ee"),
@@ -42,13 +45,20 @@ THEMES = {
 }
 
 # the scenes, in seconds
-HOLD, SWEEP, MOVE, DRAW, COMPARE, BACK = 0.6, 1.5, 1.3, 0.9, 1.9, 1.1
+HOLD, SWEEP, REDSHIFT, MOVE, DRAW, COMPARE, BACK = 0.6, 1.5, 3.2, 1.3, 0.9, 1.9, 1.1
 
 
 def ease(t):
     """Smooth start and stop, for t from 0 to 1."""
     t = np.clip(t, 0, 1)
     return t * t * t * (t * (6 * t - 15) + 10)
+
+
+def years_ago(cosmo, z):
+    """How long ago light at redshift z was emitted, in billions of years."""
+    redshifts = np.linspace(0, z, 400)
+    expansion = Background(cosmo, Setup().M_tot, Z_MAX).expansion(redshifts)
+    return 9.7779 / cosmo["h"] * np.trapezoid(1 / ((1 + redshifts) * expansion), redshifts)
 
 
 def timeline(priors):
@@ -68,12 +78,17 @@ def timeline(priors):
 
         return scene
 
+    def redshift(t):
+        z = Z_MAX * ease(1 - abs(2 * t - 1))
+        return {**START, "z": z}, "z", min(1, 12 * t, 12 * (1 - t)), 0.0, 0.0
+
     def between(a, b, t):
         return {name: a[name] + ease(t) * (b[name] - a[name]) for name in names}
 
     add(HOLD, lambda t: (START, None, 0.0, 0.0, 0.0))
     for name in names:
         add(SWEEP, sweep(name))
+    add(REDSHIFT, redshift)
     add(MOVE, lambda t: (between(START, STOP, t), None, 0.0, 0.0, 0.0))
     add(DRAW, lambda t: (STOP, None, 0.0, ease(t), ease(2 * t - 1)))
     add(COMPARE, lambda t: (STOP, None, 0.0, 1.0, 1.0))
@@ -132,10 +147,11 @@ def render(name):
     ]
 
     panel = fig.add_axes((0.03, 0.015, 0.94, 0.235), facecolor="none")
-    panel.set(xlim=(-1.8, 15.0), ylim=(-1.45, 1.3), aspect="equal")
+    panel.set(xlim=(-1.5, 18.0), ylim=(-1.45, 1.3), aspect="equal")
     panel.axis("off")
     dials = {p: dial(panel, theme["line"], 3.3 * n, label, theme) for n, (p, label) in enumerate(LABELS.items())}
-    digits = {"omega_cdm": 3, "omega_b": 4, "n_s": 3, "h": 3}
+    digits = {"omega_cdm": 3, "omega_b": 4, "n_s": 3, "h": 3, "z": 2}
+    limits = {**emulator.priors, "z": (0.0, Z_MAX)}
 
     def written(parameter, value):
         if parameter == "ln10^{10}A_s":
@@ -150,7 +166,9 @@ def render(name):
 
     past = []
     for cosmo, active, strength, drawn, label in timeline(emulator.priors):
-        power = K * emulator.pk(cosmo, K, [0.0])[:, 0]
+        z = cosmo.get("z", 0.0)
+        parameters = {parameter: cosmo[parameter] for parameter in START}
+        power = K * emulator.pk(parameters, K, [z])[:, 0]
         curve.set_data(K, power)
         past = [(line, age + 1) for line, age in past if age < 26]
         trail.set_segments([line for line, _ in past[::2]])
@@ -163,11 +181,12 @@ def render(name):
         exact.set_alpha(drawn.imag if fading else 1.0)
         for text in speed:
             text.set_alpha(label)
-        meaning.set_text(f"{LABELS[active]}:  {MEANING[active]}" if active else "")
+        meant = f"looking back {years_ago(parameters, z):.1f} billion years" if z > 0.005 else MEANING.get(active)
+        meaning.set_text(f"{LABELS[active]}:  {meant}" if active else "")
         meaning.set_alpha(strength)
         for parameter, update in dials.items():
-            low, high = emulator.priors[parameter]
-            value = cosmo[parameter]
+            low, high = limits[parameter]
+            value = cosmo.get(parameter, 0.0)
             update((value - low) / (high - low), written(parameter, value), strength * (parameter == active))
         fig.canvas.draw()
         pipe.stdin.write(fig.canvas.buffer_rgba())

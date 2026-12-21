@@ -1,34 +1,56 @@
 // The interactive figure of the home page: emupk itself, evaluated in the browser.
 // tools/make_demo.py exports the trained model.
 
-/** The emulator at z = 0: a function from the parameters to P(k), and its wavenumbers. */
+/** The emulator: a function from the parameters, with z, to P(k), and its wavenumbers. */
 export function buildModel(description, buffer) {
-  const all = new Float64Array(buffer);
   const get = (name) => {
-    const { offset, length } = description.arrays[name];
-    return all.subarray(offset, offset + length);
+    const { offset, length, type } = description.arrays[name];
+    return type === "<f8" ? new Float64Array(buffer, offset, length) : new Float32Array(buffer, offset, length);
   };
   const names = Object.keys(description.priors);
   const k = get("k");
   const logK = k.map(Math.log);
-  const parts = ["linear_power", "nonlinear_boost"].map((name) => {
-    const part = { sum: null };
-    for (const key of ["inputs", "centre", "scale", "x_train", "variance", "inverse_squares", "beta", "alpha", "mean", "patterns"])
+  const zWeights = get("z_weights");
+  const nodes = zWeights.length / (Math.round(description.z_max / description.z_step) + 1);
+  const parts = ["linear_power", "growth", "nonlinear_boost"].map((name) => {
+    const part = { name };
+    for (const key of ["inputs", "centre", "scale", "x_train", "variance", "inverse_squares", "beta", "alpha", "table"])
       part[key] = get(`${name}/${key}`);
     part.d = part.inputs.length;
     part.count = part.variance.length;
     part.n = part.x_train.length / part.d;
+    part.nk = name === "growth" ? 1 : k.length;
+    part.nz = name === "linear_power" ? 1 : nodes;
     return part;
   });
 
+  /** The mean and the patterns of a component at one redshift, kept until the redshift changes. */
+  function patternsAt(part, step) {
+    if (part.nz === 1) return part.table;
+    if (part.step !== step) {
+      part.step = step;
+      part.patterns ??= new Float64Array((part.count + 1) * part.nk);
+      for (let j = 0; j < part.patterns.length; j++) {
+        let sum = 0;
+        for (let m = 0; m < nodes; m++) sum += zWeights[step * nodes + m] * part.table[j * nodes + m];
+        part.patterns[j] = sum;
+      }
+    }
+    return part.patterns;
+  }
+
   /** Add ln of one component to `out`. */
-  function addComponent(part, theta, out) {
-    const { d, n, count } = part;
+  function addComponent(part, theta, step, out) {
+    const { d, n, count, nk } = part;
+    const patterns = patternsAt(part, step);
+    const add = (weight, g) => {
+      for (let j = 0; j < out.length; j++) out[j] += weight * patterns[g * nk + (nk === 1 ? 0 : j)];
+    };
     const x = Array.from({ length: d }, (_, i) => part.scale[i] * (theta[part.inputs[i]] - part.centre[i]));
     const squares = new Float64Array(n * d);
     for (let t = 0; t < n; t++)
       for (let i = 0; i < d; i++) squares[t * d + i] = (part.x_train[t * d + i] - x[i]) ** 2;
-    for (let j = 0; j < out.length; j++) out[j] += part.mean[j];
+    add(1, 0);
     for (let g = 0; g < count; g++) {
       const b = g * (1 + 2 * d);
       let weight = part.beta[b];
@@ -39,19 +61,31 @@ export function buildModel(description, buffer) {
         for (let i = 0; i < d; i++) distance += squares[t * d + i] * part.inverse_squares[g * d + i];
         residual += Math.exp(-0.5 * distance) * part.alpha[g * n + t];
       }
-      weight += part.variance[g] * residual;
-      for (let j = 0; j < out.length; j++) out[j] += weight * part.patterns[g * out.length + j];
+      add(weight + part.variance[g] * residual, g + 1);
     }
   }
 
   function power(cosmo) {
     const theta = names.map((name) => cosmo[name]);
+    const step = Math.round((cosmo.z ?? 0) / description.z_step);
     const amplitude = cosmo["ln10^{10}A_s"], tilt = cosmo.n_s, shift = Math.log(cosmo.h / description.k_pivot);
     const out = logK.map((value) => amplitude + tilt * (value + shift));
-    for (const part of parts) addComponent(part, theta, out);
+    for (const part of parts) addComponent(part, theta, step, out);
     return out.map(Math.exp);
   }
   return { k, names, power, classPower: get("class") };
+}
+
+/** How long ago light at this redshift was emitted, in billions of years. */
+export function yearsAgo(cosmo) {
+  const matter = (cosmo.omega_cdm + cosmo.omega_b + 0.00064) / cosmo.h ** 2, radiation = 4.2e-5 / cosmo.h ** 2;
+  const steps = 200, width = cosmo.z / steps;
+  let sum = 0;
+  for (let n = 0; n < steps; n++) {
+    const a = 1 + (n + 0.5) * width;
+    sum += width / (a * Math.sqrt(matter * a ** 3 + radiation * a ** 4 + 1 - matter - radiation));
+  }
+  return (9.7779 / cosmo.h) * sum;
 }
 
 const LABELS = {
@@ -60,15 +94,16 @@ const LABELS = {
   "ln10^{10}A_s": ["A", "s", "how strong the first fluctuations were"],
   n_s: ["n", "s", "how they were spread over scales"],
   h: ["h", "", "how fast the Universe expands today"],
+  z: ["z", "", "how far back in time we look"],
 };
-const DIGITS = { omega_cdm: 3, omega_b: 4, n_s: 3, h: 3 };
+const DIGITS = { omega_cdm: 3, omega_b: 4, n_s: 3, h: 3, z: 2 };
 const SUPERSCRIPT = "×10⁻⁹";
 const written = (name, value) =>
   name === "ln10^{10}A_s" ? `${(Math.exp(value) / 10).toFixed(2)} ${SUPERSCRIPT}` : value.toFixed(DIGITS[name]);
 
 const WIDTH = 800, HEIGHT = 510;
 const PLOT = { left: 68, right: 782, top: 22, bottom: 322 };
-const DIAL = { y: 424, radius: 44, first: 118, step: 141 };
+const DIAL = { y: 424, radius: 41, first: 92, step: 124 };
 const TRAIL = 12;
 const ease = (t) => ((t = Math.min(1, Math.max(0, t))), t * t * t * (t * (6 * t - 15) + 10));
 
@@ -106,13 +141,15 @@ export async function mount(host, folder) {
     fetch(`${folder}/emupk-demo.bin`).then((r) => r.arrayBuffer()),
   ]);
   const model = buildModel(description, buffer);
-  const { priors, start, stop } = description;
+  const priors = { ...description.priors, z: [0, description.z_max] };
+  const start = { ...description.start, z: 0 }, stop = { ...description.stop, z: 0 };
+  const controls = [...model.names, "z"];
   const cosmo = { ...start };
   const fractionOf = (name) => (cosmo[name] - priors[name][0]) / (priors[name][1] - priors[name][0]);
 
   // ---- the plot
   const svg = make("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, class: "demo", role: "group" });
-  svg.setAttribute("aria-label", "The matter power spectrum today, with a dial for each cosmological parameter");
+  svg.setAttribute("aria-label", "The matter power spectrum, with a dial for each cosmological parameter and for the redshift");
   const xOf = (k) => PLOT.left + ((Math.log10(k) - Math.log10(model.k[0])) / (Math.log10(model.k.at(-1)) - Math.log10(model.k[0]))) * (PLOT.right - PLOT.left);
   const xs = Array.from(model.k, (k) => xOf(k).toFixed(1));
   let top = 1750;
@@ -164,16 +201,17 @@ export async function mount(host, folder) {
   const classLine = make("g", {}, speed);
   timing(classLine, PLOT.top + 49, "CLASS", "name exact-name").textContent = `${description.class_seconds} seconds`;
 
+  const ago = () => (cosmo.z < 0.005 ? "today" : `${yearsAgo(cosmo).toFixed(1)} billion years ago`);
   const say = (name) => {
     meaning.replaceChildren();
     if (!name) return;
     symbol(meaning, LABELS[name]);
-    make("tspan", { dy: LABELS[name][1] ? -5 : 0 }, meaning, `:  ${LABELS[name][2]}`);
+    make("tspan", { dy: LABELS[name][1] ? -5 : 0 }, meaning, `:  ${name !== "z" ? LABELS[name][2] : cosmo.z < 0.005 ? "today" : `looking back ${yearsAgo(cosmo).toFixed(1)} billion years`}`);
   };
 
   // ---- the dials
   const dials = {};
-  model.names.forEach((name, n) => {
+  controls.forEach((name, n) => {
     const cx = DIAL.first + n * DIAL.step;
     const group = make("g", { class: "dial", tabindex: 0, role: "slider" }, svg);
     group.setAttribute("aria-label", `${name}: ${LABELS[name][2]}`);
@@ -253,19 +291,20 @@ export async function mount(host, folder) {
     meaning.setAttribute("opacity", scene.meaning);
     speed.setAttribute("opacity", scene.speed);
     classLine.setAttribute("opacity", playing ? 1 : 0);
+    if (!playing) hint.textContent = userHint();
     emulatorTime.textContent = playing ? "about 1 millisecond" : `${milliseconds.toFixed(1)} ms, in your browser`;
     for (const [name, dial] of Object.entries(dials)) dial.update(name === active ? 1 : 0);
   }
 
   // the same scenes as the film of tools/make_animation.py, in seconds
-  const HOLD = 0.6, SWEEP = 1.5, MOVE = 1.3, DRAW = 0.9, COMPARE = 1.9, BACK = 1.1;
-  const sweeps = HOLD + SWEEP * model.names.length, total = sweeps + MOVE + DRAW + COMPARE + BACK;
-  const between = (a, b, t) => { for (const name of model.names) cosmo[name] = a[name] + ease(t) * (b[name] - a[name]); };
+  const HOLD = 0.6, SWEEP = 1.5, REDSHIFT = 3.2, MOVE = 1.3, DRAW = 0.9, COMPARE = 1.9, BACK = 1.1;
+  const parameters = HOLD + SWEEP * model.names.length, sweeps = parameters + REDSHIFT, total = sweeps + MOVE + DRAW + COMPARE + BACK;
+  const between = (a, b, t) => { for (const name of controls) cosmo[name] = a[name] + ease(t) * (b[name] - a[name]); };
   function sceneAt(time) {
     const scene = { drawn: 0, shown: 1, meaning: 0, speed: 0 };
     active = null;
     if (time < HOLD) Object.assign(cosmo, start);
-    else if (time < sweeps) {
+    else if (time < parameters) {
       const n = Math.floor((time - HOLD) / SWEEP), t = (time - HOLD) / SWEEP - n;
       active = model.names[n];
       const reach = 0.88 * Math.min(start[active] - priors[active][0], priors[active][1] - start[active]);
@@ -273,6 +312,13 @@ export async function mount(host, folder) {
       cosmo[active] += reach * Math.sin(2 * Math.PI * ease(t));
       say(active);
       scene.meaning = Math.min(1, 6 * t, 6 * (1 - t));
+    } else if (time < sweeps) {
+      const t = (time - parameters) / REDSHIFT;
+      active = "z";
+      Object.assign(cosmo, start);
+      cosmo.z = priors.z[1] * ease(1 - Math.abs(2 * t - 1));
+      say("z");
+      scene.meaning = Math.min(1, 12 * t, 12 * (1 - t));
     } else if ((time -= sweeps) < MOVE) between(start, stop, time / MOVE);
     else if ((time -= MOVE) < DRAW + COMPARE) {
       Object.assign(cosmo, stop);
@@ -300,9 +346,13 @@ export async function mount(host, folder) {
     dirty = true;
     describe();
   }
+  function userHint() {
+    if (!active) return "Turn a dial: the emulator runs in your browser.";
+    const text = active === "z" ? `the power spectrum ${ago()}` : LABELS[active][2];
+    return `${text[0].toUpperCase()}${text.slice(1)}. The grey line is where you started.`;
+  }
   function describe() {
-    hint.textContent = playing ? "Turn a dial yourself: the emulator runs in your browser." : active ? `${LABELS[active][2]}. The grey line is where you started.` : "Turn a dial: the emulator runs in your browser.";
-    hint.textContent = hint.textContent[0].toUpperCase() + hint.textContent.slice(1);
+    hint.textContent = playing ? "Turn a dial yourself: the emulator runs in your browser." : userHint();
     button.textContent = playing ? "Pause" : "Play";
   }
   button.addEventListener("click", () => {

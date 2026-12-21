@@ -13,11 +13,11 @@ derivatives.</p>
 <div class="movie">
   <div id="emupk-demo">
     <video class="only-light" muted loop playsinline preload="none" poster="_static/emupk-light.jpg"
-           aria-label="The power spectrum changes as each cosmological parameter changes. CLASS then agrees with the emulator.">
+           aria-label="The power spectrum changes with each cosmological parameter and with redshift. CLASS then agrees with the emulator.">
       <source src="_static/emupk-light.mp4" type="video/mp4">
     </video>
     <video class="only-dark" muted loop playsinline preload="none" poster="_static/emupk-dark.jpg"
-           aria-label="The power spectrum changes as each cosmological parameter changes. CLASS then agrees with the emulator.">
+           aria-label="The power spectrum changes with each cosmological parameter and with redshift. CLASS then agrees with the emulator.">
       <source src="_static/emupk-dark.mp4" type="video/mp4">
     </video>
   </div>
