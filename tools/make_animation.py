@@ -39,8 +39,8 @@ MEANING = {
     "h": "how fast the Universe expands today",
 }
 THEMES = {
-    "light": dict(back="#ffffff", text="#16191f", soft="#8a93a3", track="#dfe5ee", line="#1f5eb8", trail="#7fb2ee"),
-    "dark": dict(back="#0e1116", text="#e8ebf0", soft="#8d96a7", track="#2a313d", line="#80b1f5", trail="#3f74bd"),
+    "light": dict(back="#ffffff", text="#0b0e14", soft="#465063", track="#c3cedf", line="#0f52c4", trail="#2f80ea"),
+    "dark": dict(back="#0e1116", text="#e8ebf0", soft="#a9b2c2", track="#333c4b", line="#80b1f5", trail="#4f8ce0"),
 }
 
 # the scenes, in seconds
@@ -102,7 +102,7 @@ def dial(ax, colour, centre, label, theme):
     (arc,) = ax.plot([], [], color=colour, lw=5, solid_capstyle="round")
     (knob,) = ax.plot([], [], "o", color=theme["back"], mec=colour, mew=2.6, ms=9.5, zorder=5)
     ax.text(centre, -0.08, label, color=theme["text"], ha="center", va="center", fontsize=14)
-    value = ax.text(centre, -1.12, "", color=theme["soft"], ha="center", va="center", fontsize=10)
+    value = ax.text(centre, -1.12, "", color=theme["soft"], ha="center", va="center", fontsize=11)
 
     def update(fraction, text, active):
         count = 1 + int(round(fraction * 119))
@@ -130,11 +130,11 @@ def render(name):
     ax.set(xscale="log", xlim=(K[0], K[-1]), ylim=(0, 1750))
     ax.set_xlabel(r"$k$  [$h\,\mathrm{Mpc}^{-1}$]", color=theme["soft"], labelpad=1)
     ax.set_ylabel(r"$k\,P(k)$  [$(\mathrm{Mpc}/h)^2$]", color=theme["soft"])
-    ax.tick_params(colors=theme["soft"], which="both", labelcolor=theme["soft"], labelsize=10)
+    ax.tick_params(colors=theme["soft"], which="both", labelcolor=theme["soft"], labelsize=11)
 
-    trail = LineCollection([], colors=theme["trail"], lw=1.1, zorder=2)
+    trail = LineCollection([], colors=theme["trail"], lw=1.4, zorder=2)
     ax.add_collection(trail)
-    (curve,) = ax.plot([], [], color=theme["line"], lw=3.2, zorder=4)
+    (curve,) = ax.plot([], [], color=theme["line"], lw=3.6, zorder=4)
     (exact,) = ax.plot([], [], color=theme["text"], lw=1.5, ls=(0, (5, 4)), zorder=5)
     meaning = ax.text(0.03, 0.9, "", transform=ax.transAxes, color=theme["text"], fontsize=15)
     when = ax.text(0.99, 0.9, "", transform=ax.transAxes, color=theme["text"], fontsize=15, ha="right")
@@ -171,7 +171,7 @@ def render(name):
         curve.set_data(K, power)
         past = [(line, age + 1) for line, age in past if age < 26]
         trail.set_segments([line for line, _ in past[::2]])
-        trail.set_color([to_rgba(theme["trail"], 0.5 * (1 - age / 27) ** 1.5) for _, age in past[::2]])
+        trail.set_color([to_rgba(theme["trail"], 0.8 * (1 - age / 27) ** 1.3) for _, age in past[::2]])
         past.append((np.column_stack([K, power]), 0))
 
         fading = isinstance(drawn, complex)

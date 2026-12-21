@@ -271,11 +271,29 @@ export async function mount(host, folder) {
 
   const bar = document.createElement("div");
   bar.className = "demo-bar";
+  // the key: the line of the emulator, and the line that it is compared with
+  const key = document.createElement("div");
+  key.className = "key";
+  const entry = () => {
+    const item = document.createElement("span");
+    const sample = make("svg", { viewBox: "0 0 30 10", class: "sample", "aria-hidden": "true" });
+    const path = make("path", { d: "M2 5H28" }, sample);
+    const name = document.createElement("span");
+    item.append(sample, name);
+    key.append(item);
+    return (kind, text) => { path.setAttribute("class", kind); name.textContent = text; };
+  };
+  entry()("curve", "emupk");
+  const compared = entry();
   const hint = document.createElement("span");
+  hint.className = "hint";
   const button = document.createElement("button");
   button.type = "button";
-  bar.append(hint, button);
-  host.replaceChildren(svg, bar);
+  bar.append(key, hint, button);
+  const card = document.createElement("div");
+  card.className = "demo-card";
+  card.append(svg, bar);
+  host.replaceChildren(card);
 
   // ---- drawing
   let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -356,12 +374,14 @@ export async function mount(host, folder) {
     describe();
   }
   function userHint() {
-    if (!active) return "Turn a dial.";
+    if (!active) return "Turn a dial";
     const text = LABELS[active][2];
-    return `${text[0].toUpperCase()}${text.slice(1)}.${active === "z" ? "" : " The grey line is where you started."}`;
+    return text[0].toUpperCase() + text.slice(1);
   }
   function describe() {
-    hint.textContent = playing ? "Turn a dial yourself." : userHint();
+    hint.textContent = playing ? "Turn a dial yourself" : userHint();
+    if (playing) compared("exact", "CLASS");
+    else compared("before", "where you started");
     button.textContent = playing ? "Pause" : "Play";
   }
   button.addEventListener("click", () => {
