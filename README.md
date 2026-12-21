@@ -45,7 +45,7 @@ The **[documentation](https://amootoovaloo.github.io/emupk/)** has everything el
   forecast, a posterior, and training your own emulator
 - [How it works](https://amootoovaloo.github.io/emupk/how-it-works.html) and its
   [accuracy](https://amootoovaloo.github.io/emupk/accuracy.html)
-- [Changes since the papers](https://amootoovaloo.github.io/emupk/since-the-papers.html): this version compresses each part with
+- [Changes since the papers](https://amootoovaloo.github.io/emupk/challenges-and-changes.html#changes-since-the-papers): this version compresses each part with
   a principal component analysis (PCA)
 
 ## Citation

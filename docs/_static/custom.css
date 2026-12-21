@@ -29,7 +29,7 @@ table.docutils { border-radius: 8px; }
 
 /* headings: clearly smaller than the title of the page */
 article h2 { font-size: 1.5rem; margin-top: 2.6rem; }
-article h3 { font-size: 1.2rem; }
+article h3 { font-size: 1.2rem; margin-top: 1.9rem; }
 
 /* folded code of the figures, in the colours of the site */
 div.cell.container details.admonition.hide { background: none; border: 0; box-shadow: none; padding: 0; margin: 1rem 0; }

@@ -35,4 +35,4 @@ archivePrefix = {arXiv},
 }
 ```
 
-This version uses principal components, and was retrained. See {doc}`since-the-papers` for what has changed.
+This version uses principal components, and was retrained. See {ref}`since-the-papers` for what has changed.
