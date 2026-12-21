@@ -28,7 +28,7 @@ $$
 ```python
 from emupk import Emulator
 
-emulator = Emulator.load("models/emupk.npz")
+emulator = Emulator.load()
 cosmo = {
     "omega_cdm": 0.12,
     "omega_b": 0.0224,

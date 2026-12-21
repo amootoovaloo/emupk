@@ -2,19 +2,17 @@
 
 ## Install
 
-`emupk` needs Python 3.10 or later, NumPy and SciPy. Install it from a clone of the repository:
+`emupk` needs Python 3.10 or later, NumPy and SciPy. The trained emulator comes with it:
 
 ```bash
-git clone https://github.com/amootoovaloo/emupk.git
-cd emupk
-pip install .
+pip install git+https://github.com/amootoovaloo/emupk.git
 ```
 
 There are two optional extras:
 
 ```bash
-pip install ".[plots]"   # matplotlib, for the figures of the tutorials
-pip install ".[class]"   # CLASS, only to retrain the emulator
+pip install "emupk[plots] @ git+https://github.com/amootoovaloo/emupk.git"   # matplotlib, for the figures of the tutorials
+pip install "emupk[class] @ git+https://github.com/amootoovaloo/emupk.git"   # CLASS, only to compare with it or to retrain
 ```
 
 ## First prediction
@@ -25,7 +23,7 @@ Load the trained emulator, and describe a cosmology by its five parameters:
 import numpy as np
 from emupk import Emulator
 
-emulator = Emulator.load("models/emupk.npz")
+emulator = Emulator.load()
 cosmo = {
     "omega_cdm": 0.12,
     "omega_b": 0.0224,
@@ -90,9 +88,11 @@ In a sampler, check with `emulator.in_prior(cosmo)` first, as in the {doc}`sampl
 
 ## Work on the code
 
-With [uv](https://docs.astral.sh/uv/), from your clone of the repository:
+With [uv](https://docs.astral.sh/uv/):
 
 ```bash
+git clone https://github.com/amootoovaloo/emupk.git
+cd emupk
 uv sync             # install the package and its development tools
 uv run pytest       # run the tests
 uv run ruff check   # check the style, including Google-style docstrings

@@ -13,6 +13,7 @@ All logarithms are natural, wavenumbers are in h/Mpc and power spectra in
 """
 
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 
 import numpy as np
 
@@ -192,6 +193,9 @@ class BaryonFit:
     d_z: tuple[float, float, float]
     e_z: tuple[float, float, float]
 
+
+# the trained model that comes with the package
+default_model = Path(__file__).parent / "models" / "emupk.npz"
 
 physics = Physics()
 lensing = Lensing()

@@ -9,10 +9,12 @@ This is the only tutorial that needs CLASS, so it is not run when this site is b
 
 ## 1. Install CLASS
 
-From your clone of the repository:
+Clone the repository, and install it with CLASS. The option `-e` makes sure that your changes to the settings are used:
 
 ```bash
-pip install ".[class]"
+git clone https://github.com/amootoovaloo/emupk.git
+cd emupk
+pip install -e ".[class]"
 ```
 
 ## 2. Choose the settings
@@ -77,16 +79,16 @@ Delete the folders in `data/` when you change the settings, so that old and new 
 ## 5. Train
 
 ```bash
-OMP_NUM_THREADS=1 python tools/train.py --workers 8
+OMP_NUM_THREADS=1 python tools/train.py --workers 8 --output my_emulator.npz
 ```
 
-This takes about a minute. It writes `models/emupk.npz` and compares the emulator with CLASS on the test points, like the
+This takes about a minute. It writes `my_emulator.npz` and compares the emulator with CLASS on the test points, like the
 table on the {doc}`accuracy page <../accuracy>`. One thread for each worker is faster, and makes the result reproducible.
 
 ## 6. Use it
 
 ```python
-emulator = Emulator.load("models/emupk.npz")
+emulator = Emulator.load("my_emulator.npz")
 emulator.priors  # your new box
 ```
 

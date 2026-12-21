@@ -5,5 +5,5 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 DESIGN = ROOT / "design" / "latin_hypercube_1000x5.csv"
 DATA = ROOT / "data"
-MODEL = ROOT / "models" / "emupk.npz"
+MODEL = ROOT / "emupk" / "models" / "emupk.npz"
 TEST_SAMPLE = ROOT / "tests" / "reference" / "class.npz"

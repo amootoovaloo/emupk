@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 from scipy.interpolate import RectBivariateSpline
 
+from emupk import config
 from emupk.cosmology.baryons import baryon_feedback, feedback_at
 from emupk.gp.interpolation import GridSpline
 from emupk.gp.model import Model
@@ -57,16 +58,17 @@ class Emulator:
         self._spline = GridSpline(self.k, self.z)
 
     @classmethod
-    def load(cls, path: str | Path) -> "Emulator":
+    def load(cls, path: str | Path | None = None) -> "Emulator":
         """Loads a trained emulator.
 
         Args:
-            path: The .npz file of the model.
+            path: The .npz file of a model. By default, the model that comes with
+                `emupk`.
 
         Returns:
             The emulator.
         """
-        return cls(Model.load(path))
+        return cls(Model.load(config.default_model if path is None else path))
 
     def in_prior(self, cosmo: dict) -> bool:
         """Whether the parameters are inside the prior box.

@@ -1,7 +1,8 @@
 # Tutorials
 
-Each tutorial is a notebook that you can download and run. They are run again whenever this site is built, so the output is
-always that of the current code. Only the last one needs CLASS.
+Each tutorial is a notebook. To run them yourself, clone the
+[repository](https://github.com/amootoovaloo/emupk): they are in `docs/tutorials`. They are run again whenever this site is built,
+so the output is always that of the current code. Only the last one needs CLASS.
 
 ::::{grid} 1 2 2 2
 :gutter: 3

@@ -200,3 +200,10 @@ def test_first_derivatives_against_class(emulator):
         for name, (low, high) in emulator.priors.items():
             difference = result.derivative(name) / result.mean - reference[f"{quantity}/{name}"]
             assert np.abs(difference).max() * (high - low) < 0.01
+
+
+def test_the_trained_model_comes_with_the_package():
+    from emupk import config
+
+    assert config.default_model.is_file()
+    assert Emulator.load().parameters == ["omega_cdm", "omega_b", "ln10^{10}A_s", "n_s", "h"]

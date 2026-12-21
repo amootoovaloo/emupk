@@ -55,7 +55,7 @@ from emupk import Emulator
 from emupk.plotting import COLORS, use_style
 
 use_style()
-model = Emulator.load("../models/emupk.npz").model
+model = Emulator.load().model
 boost = model.components["nonlinear_boost"]
 patterns = boost.patterns.reshape(len(boost.patterns), len(model.k), len(model.z))
 

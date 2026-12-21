@@ -19,17 +19,17 @@ The median difference from CLASS is 0.003%, and the largest is 0.47%, over 200 t
 ## Install
 
 ```bash
-git clone https://github.com/amootoovaloo/emupk.git
-cd emupk
-pip install .
+pip install git+https://github.com/amootoovaloo/emupk.git
 ```
+
+The trained emulator comes with it.
 
 ## Use
 
 ```python
 from emupk import Emulator
 
-emulator = Emulator.load("models/emupk.npz")
+emulator = Emulator.load()
 cosmo = {"omega_cdm": 0.12, "omega_b": 0.0224, "ln10^{10}A_s": 3.044, "n_s": 0.965, "h": 0.67}
 
 power = emulator.predict_power(cosmo, error=True, first_der=True)
