@@ -2,12 +2,13 @@
 
     python tools/score.py
 
-Prints the accuracy table of the README: the absolute relative difference for
-each component, P(k, z) and the lensing spectra, over the test cosmologies.
+Prints the accuracy table of the documentation: the absolute relative difference for
+each component, P(k, z) and the lensing spectra, over the test cosmologies. It also
+saves P(k, z = 0) of CLASS for the tutorial on errors: docs/data/class_test.npz.
 """
 
 import numpy as np
-from paths import DATA, MODEL
+from paths import DATA, MODEL, ROOT
 from scipy.interpolate import RectBivariateSpline
 
 from emupk import Emulator, RedshiftBins, WeakLensing
@@ -72,5 +73,13 @@ def score(emulator: Emulator) -> None:
     )
 
 
+def save_today() -> None:
+    """Saves P(k, z = 0) of CLASS for the test cosmologies, in single precision."""
+    with np.load(DATA / "test.npz") as test:
+        power = test["nonlinear"][:, :, 0].astype(np.float32)
+        np.savez_compressed(ROOT / "docs" / "data" / "class_test.npz", points=test["points"], k=test["k"], power=power)
+
+
 if __name__ == "__main__":
+    save_today()
     score(Emulator.load(MODEL))

@@ -18,7 +18,7 @@ Predict $A(z)$, $1 + q(k, z)$, $P_\mathrm{lin}(k, 0)$ and $P(k, z)$, and compare
 :link: 02-errors
 :link-type: doc
 
-The confidence interval of the emulator, and the errors of its three parts.
+The predicted error, and the difference from CLASS for 200 test cosmologies.
 :::
 
 :::{grid-item-card} 3. Derivatives
