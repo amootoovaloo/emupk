@@ -32,7 +32,7 @@ First derivatives with respect to the parameters, checked against CLASS.
 :link: 04-weak-lensing
 :link-type: doc
 
-Tomographic spectra and their derivatives, compared with CLASS, and baryon feedback.
+Tomographic spectra and their derivatives, compared with CLASS.
 :::
 
 :::{grid-item-card} 5. A Fisher forecast
