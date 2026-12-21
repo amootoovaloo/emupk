@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "emupk"
+version = "2.0.0"
+description = "Emulator for the 3D matter power spectrum and weak lensing"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = ["numpy>=2.0", "scipy>=1.13"]
+
+[project.optional-dependencies]
+class = ["classy>=3.4"]
+docs = ["sphinx>=8", "furo", "myst-nb", "sphinx-copybutton", "sphinx-design", "matplotlib>=3.8", "emcee", "getdist"]
+plots = ["matplotlib>=3.8"]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["emupk"]
+
+[tool.hatch.build.targets.sdist]
+include = ["emupk", "README.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "D"]
+ignore = ["D107"]  # the arguments of __init__ are in the docstring of the class
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D"]
+"examples/*" = ["D"]

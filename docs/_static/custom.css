@@ -1,0 +1,49 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap");
+
+h1, h2, h3 { letter-spacing: -0.015em; font-weight: 650; }
+h1 { font-size: 2.1rem; }
+
+/* figures are drawn on white: give them a frame, so that they look right in both themes */
+article img:not(.sd-card img) { border-radius: 10px; }
+.cell_output img, figure img {
+    background: #fff;
+    border: 1px solid var(--color-background-border);
+    padding: 10px;
+    box-sizing: border-box;
+}
+.cell_output { text-align: center; }
+.cell_output .output.text_plain, .cell_output .output.stream { text-align: left; }
+
+/* code cells */
+div.cell div.cell_input { border: 1px solid var(--color-background-border); border-left: 3px solid var(--color-brand-primary); border-radius: 8px; }
+div.cell_output pre { border-radius: 8px; }
+
+/* home page */
+.hero { font-size: 1.2rem; line-height: 1.6; color: var(--color-foreground-secondary); margin: 0 0 1.4rem; }
+.sd-card { border-radius: 12px; border: 1px solid var(--color-background-border); background: var(--color-background-secondary); box-shadow: none !important; }
+.sd-card:hover { border-color: var(--color-brand-primary); transform: translateY(-1px); }
+.sd-card-title { font-weight: 650; }
+.sd-card, .sd-card-body { color: var(--color-foreground-primary); }
+table.docutils { border-radius: 8px; }
+.sidebar-logo { width: 72px; }
+
+/* headings: clearly smaller than the title of the page */
+article h2 { font-size: 1.5rem; margin-top: 2.6rem; }
+article h3 { font-size: 1.2rem; }
+
+/* folded code of the figures, in the colours of the site */
+div.cell.container details.admonition.hide { background: none; border: 0; box-shadow: none; padding: 0; margin: 1rem 0; }
+div.cell.container details.admonition.hide > summary {
+    margin: 0;
+    background: var(--color-background-secondary);
+    border: 1px solid var(--color-background-border);
+    border-left: 3px solid var(--color-brand-primary);
+    border-radius: 8px;
+}
+div.cell.container details.admonition.hide > summary > p.admonition-title { background: none; margin: 0; color: var(--color-foreground-secondary); }
+div.cell.container details.admonition.hide > summary > p.admonition-title::before { background-color: var(--color-brand-primary); }
+
+/* show != and -> as they are typed */
+code, pre, .highlight { font-variant-ligatures: none; }
+
+div.highlight, div.highlight pre { border-radius: 8px; }

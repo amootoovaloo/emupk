@@ -1,0 +1,6 @@
+# shorter lines, so that code fits the width of the page
+extend = "../../pyproject.toml"
+line-length = 84
+
+[lint]
+ignore = ["D", "E402", "I"]
