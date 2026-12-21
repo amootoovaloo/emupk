@@ -142,6 +142,7 @@ class Emulator:
         first_der: bool = False,
         a_bary: float = 0.0,
         baryon_model: str = "AGN",
+        nuisance: bool = False,
     ) -> Prediction:
         """Non-linear power spectrum, :math:`P(k, z)`.
 
@@ -154,6 +155,8 @@ class Emulator:
             a_bary: Amplitude of the baryon feedback. 0 means none, and 1 the published
                 fit.
             baryon_model: "AGN", "REF" or "DBLIM".
+            nuisance: Whether the first derivatives also include ``a_bary``, after the
+                cosmological parameters.
 
         Returns:
             The prediction in (Mpc/h)^3, of shape (len(k), len(z)).
@@ -161,7 +164,12 @@ class Emulator:
         k, z = self._grid(k, z)
         # the feedback does not depend on the cosmological parameters
         factor = baryon_feedback(k, z, a_bary, baryon_model) if a_bary else 1.0
-        return self._predict(cosmo, tuple(self.model.components), k, z, error, first_der, factor=factor)
+        result = self._predict(cosmo, tuple(self.model.components), k, z, error, first_der, factor=factor)
+        if not (first_der and nuisance):
+            return result
+        # the feedback is linear in its amplitude
+        slope = baryon_feedback(k, z, 1.0, baryon_model) - 1.0
+        return result._with_derivative("a_bary", result.mean / factor * slope)
 
     def _predict(self, cosmo, names, k, z, error, first_der, select=lambda x: x, factor=1.0) -> Prediction:
         """The product of the named components and a factor, from the sum of their logarithms."""

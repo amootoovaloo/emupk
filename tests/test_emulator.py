@@ -207,3 +207,20 @@ def test_the_trained_model_comes_with_the_package():
 
     assert config.default_model.is_file()
     assert Emulator.load().parameters == ["omega_cdm", "omega_b", "ln10^{10}A_s", "n_s", "h"]
+
+
+@pytest.mark.parametrize("a_bary", [0.0, 0.7])
+def test_derivative_of_the_baryon_feedback(emulator, params, a_bary):
+    k, z, step = np.geomspace(1e-3, 40, 12), [0.0, 1.0], 0.01
+
+    def predict(amplitude, **options):
+        return emulator.predict_power(params, k, z, a_bary=amplitude, baryon_model="REF", **options)
+
+    result = predict(a_bary, first_der=True, nuisance=True)
+    assert result.parameters == (*emulator.parameters, "a_bary") and result.first_der.shape == (12, 2, 6)
+    numeric = (predict(a_bary + step).mean - predict(a_bary - step).mean) / (2 * step)
+    np.testing.assert_allclose(result.derivative("a_bary"), numeric, atol=1e-9 * result.mean.max())
+    # the derivatives of the cosmological parameters are the same, and the default has only these
+    default = predict(a_bary, first_der=True)
+    assert default.parameters == tuple(emulator.parameters)
+    np.testing.assert_array_equal(result.first_der[..., :5], default.first_der)

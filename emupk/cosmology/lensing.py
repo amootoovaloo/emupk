@@ -205,6 +205,7 @@ class WeakLensing:
         a_bary: float = 0.0,
         baryon_model: str = "AGN",
         ia_slope: float = 0.0,
+        nuisance: bool = False,
     ) -> Prediction:
         r"""The observed :math:`C_\ell`, with its error and first derivatives.
 
@@ -221,13 +222,16 @@ class WeakLensing:
             baryon_model: "AGN", "REF" or "DBLIM".
             ia_slope: Slope :math:`\eta` of the intrinsic alignment with redshift, which
                 varies as :math:`[(1 + z) / 1.3]^{-\eta}`.
+            nuisance: Whether the first derivatives also include ``a_ia`` and
+                ``a_bary``, after the cosmological parameters.
 
         Returns:
             The prediction, of shape (len(ells), nbins, nbins).
         """
         emulator, z = self.emulator, self._z
         names = tuple(emulator.parameters)
-        mean = self.spectra(cosmo, a_bary, baryon_model, ia_slope).total(a_ia)
+        terms = self.spectra(cosmo, a_bary, baryon_model, ia_slope)
+        mean = terms.total(a_ia)
         if not (error or first_der):
             return Prediction(mean, None, None, names)
 
@@ -276,7 +280,13 @@ class WeakLensing:
                 for name, pattern in patterns.items():
                     effect = products + 0.5 * a_ia * weights * mixed if name == "growth" else products
                     variance[row] += ((effect @ spline.at_pairs(pattern, k, at)) ** 2).sum(axis=-1)
-        return Prediction(mean, np.sqrt(variance) if error else None, gradient if first_der else None, names)
+        result = Prediction(mean, np.sqrt(variance) if error else None, gradient if first_der else None, names)
+        if not (first_der and nuisance):
+            return result
+        # the spectra are quadratic in a_ia, and linear in a_bary
+        without, with_baryons = (self.spectra(cosmo, a, baryon_model, ia_slope).total(a_ia) for a in (0.0, 1.0))
+        result = result._with_derivative("a_ia", 2 * a_ia * terms.intrinsic - terms.shear_intrinsic)
+        return result._with_derivative("a_bary", with_baryons - without)
 
     def _geometry_gradient(self, background, chi, growth, lensing, intrinsic, a_ia, measure):
         """Gradients of the distance (d, nz), the kernel (d, nbins, nz) and the measure (d, nz)."""

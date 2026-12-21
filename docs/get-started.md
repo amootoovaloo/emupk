@@ -57,6 +57,14 @@ power.derivative("omega_cdm")  # shape (200, 30)
 | `emulator.predict_power(cosmo, k, z)` | Non-linear power spectrum, $P(k, z)$ |
 | `lensing.predict(cosmo)` | Lensing spectra, $C_\ell$ ({doc}`tutorial <tutorials/04-weak-lensing>`) |
 
+`predict_power` and `lensing.predict` can also include baryon feedback, with the amplitude `a_bary`, and `lensing.predict` intrinsic
+alignments, with the amplitude `a_ia`. Both are 0 by default. Add `nuisance=True` to get their derivatives too:
+
+```python
+power = emulator.predict_power(cosmo, k, z, first_der=True, a_bary=1.0, nuisance=True)
+power.derivative("a_bary")  # shape (200, 30)
+```
+
 (units)=
 ## Units
 

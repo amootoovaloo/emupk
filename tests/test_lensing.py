@@ -108,3 +108,17 @@ def test_lensing_error_from_random_power_spectra(emulator, params):
         other = type(emulator)(dataclasses.replace(emulator.model, components=parts))
         draws.append(WeakLensing(other, bins, [30, 1500], steps=200).spectra(params).total(1.0))
     np.testing.assert_allclose(np.std(draws, axis=0), result.error, rtol=0.2)
+
+
+@pytest.mark.parametrize(("a_ia", "a_bary"), [(0.0, 0.0), (0.8, 0.6)])
+def test_derivatives_of_the_nuisance_parameters(emulator, params, a_ia, a_bary):
+    bins = RedshiftBins.gaussian([0.5, 1.0], 0.15, np.linspace(0, 2, 200))
+    lensing, step = WeakLensing(emulator, bins, [30, 300, 1500]), 0.01
+    at = {"a_ia": a_ia, "a_bary": a_bary}
+    result = lensing.predict(params, first_der=True, nuisance=True, ia_slope=0.5, **at)
+    assert result.parameters == (*emulator.parameters, "a_ia", "a_bary") and result.first_der.shape == (3, 2, 2, 7)
+    for name in at:
+        up, down = (lensing.predict(params, ia_slope=0.5, **{**at, name: at[name] + s}).mean for s in (step, -step))
+        np.testing.assert_allclose(result.derivative(name), (up - down) / (2 * step), rtol=1e-8)
+    default = lensing.predict(params, first_der=True, ia_slope=0.5, **at)
+    np.testing.assert_array_equal(result.first_der[..., :5], default.first_der)

@@ -1,6 +1,6 @@
 """What the emulator returns for every quantity: mean, error and first derivatives."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -39,3 +39,16 @@ class Prediction:
         if self.first_der is None:
             raise ValueError("predict with first_der=True to get the derivatives")
         return self.first_der[..., self.parameters.index(name)]
+
+    def _with_derivative(self, name: str, values: np.ndarray) -> "Prediction":
+        """The same prediction with the derivative for one more parameter at the end.
+
+        Args:
+            name: Name of the parameter.
+            values: The derivative, of the shape of the mean.
+
+        Returns:
+            The new prediction.
+        """
+        first_der = np.concatenate([self.first_der, values[..., None]], axis=-1)
+        return replace(self, first_der=first_der, parameters=(*self.parameters, name))
