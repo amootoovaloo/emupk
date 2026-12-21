@@ -14,7 +14,9 @@ $$P(k, z) = A(z)\,[1 + q(k, z)]\,P_\mathrm{lin}(k, 0).$$
 
 The median difference from CLASS is 0.003%, and the largest is 0.47%, over 200 test cosmologies.
 
-![P(k, z) of the emulator (solid) and of CLASS (dashed) at three redshifts](examples/figures/04_power.png)
+![The power spectrum follows as each cosmological parameter changes, and CLASS then agrees with the emulator](examples/figures/emupk.gif)
+
+*Every curve is a prediction of `emupk`. The dashed line is CLASS, for the cosmology where the dials stop.*
 
 ## Install
 
