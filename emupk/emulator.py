@@ -35,7 +35,7 @@ class Emulator:
     `Prediction`: its mean and, if asked for, its error and first derivatives.
     `pk` returns the mean of :math:`P(k, z)` as an array.
 
-    In every method, parameters outside the prior box raise OutsidePriorError. Use
+    In every method, parameters outside the prior box raise `OutsidePriorError`. Use
     `in_prior` to check first, for example to return a log-likelihood of minus
     infinity in a sampler.
 
@@ -46,7 +46,7 @@ class Emulator:
         model: The trained model.
         priors: Lower and upper limit of each parameter.
         parameters: Names of the parameters, in order.
-        k: Wavenumbers of the training grid, in h/Mpc.
+        k: Wavenumbers of the training grid, in :math:`h\,\mathrm{Mpc}^{-1}`.
         z: Redshifts of the training grid.
     """
 
@@ -62,8 +62,7 @@ class Emulator:
         """Loads a trained emulator.
 
         Args:
-            path: The .npz file of a model. By default, the model that comes with
-                `emupk`.
+            path: The ``.npz`` file of a model. By default, the one of the package.
 
         Returns:
             The emulator.
@@ -93,12 +92,12 @@ class Emulator:
 
         Args:
             cosmo: Cosmological parameters, by name.
-            z: Redshifts, increasing. By default the training grid.
-            error: Whether to compute the one-sigma error.
+            z: Redshifts, increasing. Training grid by default.
+            error: Whether to compute the :math:`1\sigma` error.
             first_der: Whether to compute the first derivatives.
 
         Returns:
-            The prediction, of shape (len(z),).
+            The prediction, of shape :math:`(n_z{,})`.
         """
         _, z = self._grid(None, z)
         return self._predict(cosmo, ("growth",), self.k[:1], z, error, first_der, lambda x: x[0])
@@ -108,28 +107,28 @@ class Emulator:
 
         Args:
             cosmo: Cosmological parameters, by name.
-            k: Wavenumbers in h/Mpc, increasing. By default the training grid.
-            error: Whether to compute the one-sigma error.
+            k: Wavenumbers in :math:`h\,\mathrm{Mpc}^{-1}`, increasing. Training grid by default.
+            error: Whether to compute the :math:`1\sigma` error.
             first_der: Whether to compute the first derivatives.
 
         Returns:
-            The prediction in (Mpc/h)^3, of shape (len(k),).
+            The prediction in :math:`(\mathrm{Mpc}/h)^3`, of shape :math:`(n_k{,})`.
         """
         k, _ = self._grid(k, None)
         return self._predict(cosmo, ("linear_power",), k, self.z[:1], error, first_der, lambda x: x[:, 0])
 
     def predict_boost(self, cosmo: dict, k=None, z=None, error: bool = False, first_der: bool = False) -> Prediction:
-        """Effect of non-linear clustering, :math:`1 + q(k, z)`.
+        r"""Effect of non-linear clustering, :math:`1 + q(k, z)`.
 
         Args:
             cosmo: Cosmological parameters, by name.
-            k: Wavenumbers in h/Mpc, increasing. By default the training grid.
-            z: Redshifts, increasing. By default the training grid.
-            error: Whether to compute the one-sigma error.
+            k: Wavenumbers in :math:`h\,\mathrm{Mpc}^{-1}`, increasing. Training grid by default.
+            z: Redshifts, increasing. Training grid by default.
+            error: Whether to compute the :math:`1\sigma` error.
             first_der: Whether to compute the first derivatives.
 
         Returns:
-            The prediction, of shape (len(k), len(z)).
+            The prediction, of shape :math:`(n_k, n_z)`.
         """
         return self._predict(cosmo, ("nonlinear_boost",), *self._grid(k, z), error, first_der)
 
@@ -144,22 +143,20 @@ class Emulator:
         baryon_model: str = "AGN",
         nuisance: bool = False,
     ) -> Prediction:
-        """Non-linear power spectrum, :math:`P(k, z)`.
+        r"""Non-linear power spectrum, :math:`P(k, z)`.
 
         Args:
             cosmo: Cosmological parameters, by name.
-            k: Wavenumbers in h/Mpc, increasing. By default the training grid.
-            z: Redshifts, increasing. By default the training grid.
-            error: Whether to compute the one-sigma error.
+            k: Wavenumbers in :math:`h\,\mathrm{Mpc}^{-1}`, increasing. Training grid by default.
+            z: Redshifts, increasing. Training grid by default.
+            error: Whether to compute the :math:`1\sigma` error.
             first_der: Whether to compute the first derivatives.
-            a_bary: Amplitude of the baryon feedback. 0 means none, and 1 the published
-                fit.
-            baryon_model: "AGN", "REF" or "DBLIM".
-            nuisance: Whether the first derivatives also include ``a_bary``, after the
-                cosmological parameters.
+            a_bary: Baryon feedback: 0 is none, and 1 the published fit.
+            baryon_model: ``"AGN"``, ``"REF"`` or ``"DBLIM"``.
+            nuisance: Whether the last derivative is that of ``a_bary``.
 
         Returns:
-            The prediction in (Mpc/h)^3, of shape (len(k), len(z)).
+            The prediction in :math:`(\mathrm{Mpc}/h)^3`, of shape :math:`(n_k, n_z)`.
         """
         k, z = self._grid(k, z)
         # the feedback does not depend on the cosmological parameters
@@ -189,17 +186,17 @@ class Emulator:
         )
 
     def pk(self, cosmo: dict, k=None, z=None, a_bary: float = 0.0, baryon_model: str = "AGN") -> np.ndarray:
-        """Mean of the non-linear :math:`P(k, z)`, as an array.
+        r"""Mean of the non-linear :math:`P(k, z)`, as an array.
 
         Args:
             cosmo: Cosmological parameters, by name.
-            k: Wavenumbers in h/Mpc, increasing. By default the training grid.
-            z: Redshifts, increasing. By default the training grid.
-            a_bary: Amplitude of the baryon feedback.
-            baryon_model: "AGN", "REF" or "DBLIM".
+            k: Wavenumbers in :math:`h\,\mathrm{Mpc}^{-1}`, increasing. Training grid by default.
+            z: Redshifts, increasing. Training grid by default.
+            a_bary: Baryon feedback: 0 is none, and 1 the published fit.
+            baryon_model: ``"AGN"``, ``"REF"`` or ``"DBLIM"``.
 
         Returns:
-            P in (Mpc/h)^3, of shape (len(k), len(z)).
+            :math:`P` in :math:`(\mathrm{Mpc}/h)^3`, of shape :math:`(n_k, n_z)`.
         """
         theta = self._theta(cosmo)
         k, z = self._grid(k, z)
@@ -208,17 +205,17 @@ class Emulator:
         return pk * baryon_feedback(k, z, a_bary, baryon_model) if a_bary else pk
 
     def pk_at(self, cosmo: dict, k, z, a_bary: float = 0.0, baryon_model: str = "AGN") -> np.ndarray:
-        """Mean of the non-linear :math:`P` at pairs of :math:`k` and :math:`z`.
+        r"""Mean of the non-linear :math:`P` at pairs of :math:`k` and :math:`z`.
 
         Args:
             cosmo: Cosmological parameters, by name.
-            k: Wavenumbers in h/Mpc, in any order.
-            z: Redshifts, broadcast against k.
-            a_bary: Amplitude of the baryon feedback.
-            baryon_model: "AGN", "REF" or "DBLIM".
+            k: Wavenumbers in :math:`h\,\mathrm{Mpc}^{-1}`, in any order.
+            z: Redshifts, broadcast against :math:`k`.
+            a_bary: Baryon feedback: 0 is none, and 1 the published fit.
+            baryon_model: ``"AGN"``, ``"REF"`` or ``"DBLIM"``.
 
         Returns:
-            P in (Mpc/h)^3, of the broadcast shape.
+            :math:`P` in :math:`(\mathrm{Mpc}/h)^3`, of the broadcast shape.
         """
         theta = self._theta(cosmo)
         k, z = np.broadcast_arrays(np.asarray(k, dtype=float), z)
@@ -235,11 +232,11 @@ class Emulator:
 
         Args:
             cosmo: Cosmological parameters, by name.
-            k: Wavenumbers in h/Mpc, increasing. By default the training grid.
-            z: Redshifts, increasing. By default the training grid.
+            k: Wavenumbers in :math:`h\,\mathrm{Mpc}^{-1}`, increasing. Training grid by default.
+            z: Redshifts, increasing. Training grid by default.
 
         Returns:
-            The covariance, of shape (n, n) with n = len(k) * len(z), in the order of
+            The covariance, of shape :math:`(n_k n_z, n_k n_z)`, in the order of
             ``pk(...).ravel()``.
         """
         theta = self._theta(cosmo)
@@ -253,17 +250,19 @@ class Emulator:
         return covariance
 
     def pk_derivatives(self, cosmo: dict, k=None, z=None, order: int = 2) -> tuple[np.ndarray, ...]:
-        """First and second derivatives of :math:`P(k, z)`, without baryon feedback.
+        r"""First and second derivatives of :math:`P(k, z)`, without baryon feedback.
+
+        The gradient has one more axis than :math:`P`, for the parameters, and the
+        Hessian has two.
 
         Args:
             cosmo: Cosmological parameters, by name.
-            k: Wavenumbers in h/Mpc, increasing. By default the training grid.
-            z: Redshifts, increasing. By default the training grid.
+            k: Wavenumbers in :math:`h\,\mathrm{Mpc}^{-1}`, increasing. Training grid by default.
+            z: Redshifts, increasing. Training grid by default.
             order: Highest derivative to compute: 1 or 2.
 
         Returns:
-            P (nk, nz), its gradient (nk, nz, d) and, for order 2, its Hessian
-            (nk, nz, d, d).
+            :math:`P`, of shape :math:`(n_k, n_z)`, its gradient and, for order 2, its Hessian.
 
         Raises:
             ValueError: If the order is not 1 or 2.

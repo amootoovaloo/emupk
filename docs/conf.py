@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / "docs" / "_ext")]
 
 project = "emupk"
 author = "Arrykrishna Mootoovaloo"
@@ -21,6 +21,7 @@ extensions = [
     "sphinx.ext.intersphinx",
     "sphinx_copybutton",
     "sphinx_design",
+    "api_tables",
 ]
 exclude_patterns = ["_build", "**/.ipynb_checkpoints"]
 
@@ -35,6 +36,8 @@ myst_heading_anchors = 3
 autodoc_mock_imports = ["classy"]
 autodoc_member_order = "bysource"
 autodoc_typehints = "none"
+default_role = "py:obj"  # `name` in a docstring links to it
+toc_object_entries_show_parents = "hide"
 napoleon_use_ivar = True
 napoleon_attr_annotations = False  # describe the attributes without their types
 intersphinx_mapping = {
@@ -91,12 +94,3 @@ html_theme_options = {
         "color-api-pre-name": "#8d96a7",
     },
 }
-
-
-def setup(app):
-    """Call the attributes of a class "Attributes" instead of "Variables"."""
-    from sphinx.domains.python import PyObject
-
-    for field in PyObject.doc_field_types:
-        if field.name == "variable":
-            field.label = "Attributes"

@@ -138,3 +138,6 @@ dmypy.json
 
 docs/_build/
 docs/jupyter_execute/
+
+# macOS
+.DS_Store

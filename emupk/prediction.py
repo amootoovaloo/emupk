@@ -7,15 +7,16 @@ import numpy as np
 
 @dataclass(frozen=True)
 class Prediction:
-    """A predicted quantity X.
+    r"""A predicted quantity :math:`X`.
+
+    The error is with respect to CLASS. It includes neither the interpolation between
+    grid points nor the error of halofit or the baryon model. The error and the first
+    derivatives are None if they were not asked for.
 
     Attributes:
-        mean: X itself.
-        error: One-sigma error of X with respect to CLASS, of the same shape, or None
-            if it was not asked for. It includes neither the interpolation between
-            grid points nor the error of halofit or the baryon model.
-        first_der: Derivatives of X, with one more axis at the end for the
-            parameters, or None if they were not asked for.
+        mean: The prediction of :math:`X`.
+        error: Its :math:`1\sigma` error, of the same shape.
+        first_der: Its derivatives, with one more axis at the end.
         parameters: Names of the parameters along that axis.
     """
 
@@ -34,7 +35,7 @@ class Prediction:
             The derivative, of the shape of the mean.
 
         Raises:
-            ValueError: If the prediction was made without first_der=True.
+            ValueError: If the prediction was made without ``first_der=True``.
         """
         if self.first_der is None:
             raise ValueError("predict with first_der=True to get the derivatives")

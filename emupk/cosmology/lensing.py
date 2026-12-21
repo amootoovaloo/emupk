@@ -45,17 +45,16 @@ def _trapezoid_weights(x: np.ndarray) -> np.ndarray:
 
 @dataclass(frozen=True)
 class RedshiftBins:
-    """Redshift distributions of the sources.
+    r"""Redshift distributions of the sources.
 
     Every distribution is normalised to one, and is linear between the redshifts.
 
     Attributes:
-        z: Redshifts, increasing, (nz,).
-        n: Distribution of each bin, (nbins, nz).
+        z: Redshifts, increasing, of shape :math:`(n_z{,})`.
+        n: Distribution of each bin, of shape :math:`(n_\mathrm{bins}, n_z)`.
 
     Raises:
-        ValueError: If z does not increase from 0 or above, or if n is negative or
-            has the wrong shape.
+        ValueError: If ``z`` does not increase, or ``n`` is negative or of the wrong shape.
     """
 
     z: np.ndarray
@@ -93,10 +92,10 @@ class RedshiftBins:
             n(z) \propto z^\alpha \exp\left[-\left(\frac{z}{z_0}\right)^\beta\right]
 
         Args:
-            z0: Characteristic redshift of each bin.
+            z0: Characteristic redshift :math:`z_0` of each bin.
             z: Redshifts at which to tabulate them.
-            alpha: Power of z at low redshift.
-            beta: How steep the cut-off at high redshift is.
+            alpha: Power :math:`\alpha` of :math:`z` at low redshift.
+            beta: Steepness :math:`\beta` of the cut-off at high redshift.
 
         Returns:
             The redshift bins.
@@ -106,14 +105,16 @@ class RedshiftBins:
 
 @dataclass(frozen=True)
 class LensingSpectra:
-    r"""The terms of :math:`C_\ell`, each of shape (len(ells), nbins, nbins).
+    r"""The terms of :math:`C_\ell`, each of shape :math:`(n_\ell, n_\mathrm{bins}, n_\mathrm{bins})`.
+
+    The intrinsic alignment terms are positive numbers, for an amplitude
+    :math:`A_\mathrm{IA} = 1`.
 
     Attributes:
-        ells: The multipoles.
+        ells: The multipoles :math:`\ell`.
         shear: Cosmic shear.
-        shear_intrinsic: Shear and intrinsic alignment, for an amplitude :math:`A_\mathrm{IA} = 1`,
-            given as a positive number.
-        intrinsic: Intrinsic alignment with itself, for :math:`A_\mathrm{IA} = 1`.
+        shear_intrinsic: Shear and intrinsic alignment.
+        intrinsic: Intrinsic alignment with itself.
     """
 
     ells: np.ndarray
@@ -131,27 +132,26 @@ class LensingSpectra:
             + A_\mathrm{IA}^2\,C_\ell^\mathrm{intrinsic}
 
         Args:
-            a_ia: Amplitude :math:`A_\mathrm{IA}`. A positive value lowers the spectrum, through the
-                shear-intrinsic term.
+            a_ia: Amplitude :math:`A_\mathrm{IA}` of the intrinsic alignments.
 
         Returns:
-            C_ell, of shape (len(ells), nbins, nbins).
+            :math:`C_\ell`, of shape :math:`(n_\ell, n_\mathrm{bins}, n_\mathrm{bins})`.
         """
         return self.shear - a_ia * self.shear_intrinsic + a_ia**2 * self.intrinsic
 
 
 class WeakLensing:
-    """Tomographic lensing spectra from an emulator.
+    r"""Tomographic lensing spectra from an emulator.
 
     Args:
         emulator: The emulator of :math:`P(k, z)`.
         bins: Redshift distributions of the sources.
-        ells: The multipoles.
+        ells: The multipoles :math:`\ell`.
         steps: Number of redshifts in the integrals.
 
     Attributes:
         emulator: The emulator of :math:`P(k, z)`.
-        ells: The multipoles.
+        ells: The multipoles :math:`\ell`.
 
     Raises:
         ValueError: If the bins extend beyond the redshifts of the emulator.
@@ -171,13 +171,12 @@ class WeakLensing:
 
         Args:
             cosmo: Cosmological parameters, by name.
-            a_bary: Amplitude of the baryon feedback.
-            baryon_model: "AGN", "REF" or "DBLIM".
-            ia_slope: Slope :math:`\eta` of the intrinsic alignment with redshift, which
-                varies as :math:`[(1 + z) / 1.3]^{-\eta}`.
+            a_bary: Baryon feedback: 0 is none, and 1 the published fit.
+            baryon_model: ``"AGN"``, ``"REF"`` or ``"DBLIM"``.
+            ia_slope: Slope :math:`\eta` of the alignments, as :math:`[(1 + z) / 1.3]^{-\eta}`.
 
         Returns:
-            The terms, as `LensingSpectra`.
+            The terms, as `~emupk.cosmology.lensing.LensingSpectra`.
         """
         background, chi = self._background(cosmo)
         growth = self.emulator.predict_growth(cosmo, self._z).mean
@@ -215,18 +214,16 @@ class WeakLensing:
 
         Args:
             cosmo: Cosmological parameters, by name.
-            error: Whether to compute the one-sigma error.
+            error: Whether to compute the :math:`1\sigma` error.
             first_der: Whether to compute the first derivatives.
-            a_ia: Amplitude of the intrinsic alignments.
-            a_bary: Amplitude of the baryon feedback.
-            baryon_model: "AGN", "REF" or "DBLIM".
-            ia_slope: Slope :math:`\eta` of the intrinsic alignment with redshift, which
-                varies as :math:`[(1 + z) / 1.3]^{-\eta}`.
-            nuisance: Whether the first derivatives also include ``a_ia`` and
-                ``a_bary``, after the cosmological parameters.
+            a_ia: Amplitude :math:`A_\mathrm{IA}` of the intrinsic alignments.
+            a_bary: Baryon feedback: 0 is none, and 1 the published fit.
+            baryon_model: ``"AGN"``, ``"REF"`` or ``"DBLIM"``.
+            ia_slope: Slope :math:`\eta` of the alignments, as :math:`[(1 + z) / 1.3]^{-\eta}`.
+            nuisance: Whether the last derivatives are those of ``a_ia`` and ``a_bary``.
 
         Returns:
-            The prediction, of shape (len(ells), nbins, nbins).
+            The prediction, of shape :math:`(n_\ell, n_\mathrm{bins}, n_\mathrm{bins})`.
         """
         emulator, z = self.emulator, self._z
         names = tuple(emulator.parameters)

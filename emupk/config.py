@@ -20,23 +20,21 @@ import numpy as np
 
 @dataclass(frozen=True)
 class Setup:
-    """The prior box and grid of the emulator, and the settings of CLASS.
+    r"""The prior box and grid of the emulator, and the settings of CLASS.
 
-    The prior box and class_k_max were chosen together, so that CLASS finds the
-    non-linear scale everywhere in the box up to z_max.
+    The prior box and ``class_k_max`` were chosen together, so that CLASS finds the
+    non-linear scale everywhere in the box up to ``z_max``. Halofit needs ``class_k_max``
+    to be much larger than ``k_max``.
 
     Attributes:
-        priors: Lower and upper limit of each cosmological parameter. The order
-            is that of the parameters everywhere else.
-        k_min: Smallest wavenumber, in h/Mpc.
-        k_max: Largest wavenumber, in h/Mpc.
-        nk: Number of wavenumbers, equally spaced in ln k. 401 resolve the BAO
-            wiggles.
+        priors: Lower and upper limit of each parameter, in order.
+        k_min: Smallest wavenumber, in :math:`h\,\mathrm{Mpc}^{-1}`.
+        k_max: Largest wavenumber, in :math:`h\,\mathrm{Mpc}^{-1}`.
+        nk: Number of wavenumbers, equally spaced in :math:`\ln k`.
         z_max: Largest redshift. The smallest is 0.
         nz: Number of redshifts, equally spaced.
-        class_k_max: Largest wavenumber of CLASS itself, in h/Mpc. Halofit needs
-            it to be much larger than k_max.
-        M_tot: Sum of the neutrino masses, in eV.
+        class_k_max: Largest wavenumber of CLASS itself, in :math:`h\,\mathrm{Mpc}^{-1}`.
+        M_tot: Sum of the neutrino masses, in :math:`\mathrm{eV}`.
     """
 
     priors: dict = field(
@@ -136,25 +134,21 @@ class Lensing:
 class Training:
     r"""Settings of the principal components and of the Gaussian Processes.
 
-    The kernel parameters are for inputs scaled to [-1, 1] and targets of unit
+    The kernel parameters are for inputs scaled to :math:`[-1, 1]` and targets of unit
     variance. The starting points are fixed, so training is reproducible if each
-    worker uses one thread (OMP_NUM_THREADS=1).
+    worker uses one thread (``OMP_NUM_THREADS=1``).
 
     Attributes:
-        exact_in_linear: Parameters on which :math:`\ln P_\mathrm{lin}` depends exactly, so that
-            its GPs do not use them.
-        pca_tolerance: For each component, the rms error of ln P allowed from
-            leaving out principal components.
-        left_out_tolerance: Fraction of the variance of the principal components
-            left out that is not kept in the error.
+        exact_in_linear: Parameters with an exact effect on :math:`\ln P_\mathrm{lin}`.
+        pca_tolerance: Allowed rms error of :math:`\ln P` from the PCA, for each part.
+        left_out_tolerance: Fraction of the variance left out that is not in the error.
         prior_variance: Prior variance of the polynomial coefficients.
-        log_amplitude_bounds: Limits of the ln of the kernel variance.
-        log_scale_bounds: Limits of the ln of each lengthscale.
-        log_noise_bounds: Limits of the ln of the noise variance.
-        log_scale_starts: Starting points for the ln of every lengthscale; the
-            best of the resulting fits is kept.
-        log_noise_start: Starting point for the ln of the noise variance.
-        max_iterations: Of the optimiser, for each starting point.
+        log_amplitude_bounds: Limits of the logarithm of the kernel variance.
+        log_scale_bounds: Limits of the logarithm of each lengthscale.
+        log_noise_bounds: Limits of the logarithm of the noise variance.
+        log_scale_starts: Starting points for every lengthscale. The best fit is kept.
+        log_noise_start: Starting point for the logarithm of the noise variance.
+        max_iterations: Iterations of the optimiser, for each starting point.
     """
 
     exact_in_linear: tuple[str, ...] = ("ln10^{10}A_s", "n_s")
