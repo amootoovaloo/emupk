@@ -87,3 +87,13 @@ OutsidePriorError: the emulator was not trained here: h = 0.9 is outside [0.64, 
 ```
 
 In a sampler, check with `emulator.in_prior(cosmo)` first, as in the {doc}`sampling tutorial <tutorials/06-sampling>`.
+
+## Work on the code
+
+With [uv](https://docs.astral.sh/uv/), from your clone of the repository:
+
+```bash
+uv sync             # install the package and its development tools
+uv run pytest       # run the tests
+uv run ruff check   # check the style, including Google-style docstrings
+```
