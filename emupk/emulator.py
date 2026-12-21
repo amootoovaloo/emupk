@@ -50,6 +50,12 @@ class Emulator:
         z: Redshifts of the training grid.
     """
 
+    model: Model
+    priors: dict
+    parameters: list[str]
+    k: np.ndarray
+    z: np.ndarray
+
     def __init__(self, model: Model):
         self.model = model
         self.priors = {name: tuple(limits) for name, limits in model.setup["priors"].items()}
@@ -80,7 +86,9 @@ class Emulator:
         """
         return not self._outside(cosmo)
 
-    def predict_growth(self, cosmo: dict, z=None, error: bool = False, first_der: bool = False) -> Prediction:
+    def predict_growth(
+        self, cosmo: dict, z: np.ndarray | None = None, error: bool = False, first_der: bool = False
+    ) -> Prediction:
         r"""Growth of the linear power spectrum.
 
         .. math::
@@ -102,7 +110,9 @@ class Emulator:
         _, z = self._grid(None, z)
         return self._predict(cosmo, ("growth",), self.k[:1], z, error, first_der, lambda x: x[0])
 
-    def predict_linear_power(self, cosmo: dict, k=None, error: bool = False, first_der: bool = False) -> Prediction:
+    def predict_linear_power(
+        self, cosmo: dict, k: np.ndarray | None = None, error: bool = False, first_der: bool = False
+    ) -> Prediction:
         r"""Linear power spectrum today, :math:`P_\mathrm{lin}(k, 0)`.
 
         Args:
@@ -117,7 +127,14 @@ class Emulator:
         k, _ = self._grid(k, None)
         return self._predict(cosmo, ("linear_power",), k, self.z[:1], error, first_der, lambda x: x[:, 0])
 
-    def predict_boost(self, cosmo: dict, k=None, z=None, error: bool = False, first_der: bool = False) -> Prediction:
+    def predict_boost(
+        self,
+        cosmo: dict,
+        k: np.ndarray | None = None,
+        z: np.ndarray | None = None,
+        error: bool = False,
+        first_der: bool = False,
+    ) -> Prediction:
         r"""Effect of non-linear clustering, :math:`1 + q(k, z)`.
 
         Args:
@@ -135,8 +152,8 @@ class Emulator:
     def predict_power(
         self,
         cosmo: dict,
-        k=None,
-        z=None,
+        k: np.ndarray | None = None,
+        z: np.ndarray | None = None,
         error: bool = False,
         first_der: bool = False,
         a_bary: float = 0.0,
@@ -185,7 +202,14 @@ class Emulator:
             tuple(self.parameters),
         )
 
-    def pk(self, cosmo: dict, k=None, z=None, a_bary: float = 0.0, baryon_model: str = "AGN") -> np.ndarray:
+    def pk(
+        self,
+        cosmo: dict,
+        k: np.ndarray | None = None,
+        z: np.ndarray | None = None,
+        a_bary: float = 0.0,
+        baryon_model: str = "AGN",
+    ) -> np.ndarray:
         r"""Mean of the non-linear :math:`P(k, z)`, as an array.
 
         Args:
@@ -204,7 +228,9 @@ class Emulator:
         pk = np.exp(spline(np.log(k), z))
         return pk * baryon_feedback(k, z, a_bary, baryon_model) if a_bary else pk
 
-    def pk_at(self, cosmo: dict, k, z, a_bary: float = 0.0, baryon_model: str = "AGN") -> np.ndarray:
+    def pk_at(
+        self, cosmo: dict, k: np.ndarray, z: np.ndarray, a_bary: float = 0.0, baryon_model: str = "AGN"
+    ) -> np.ndarray:
         r"""Mean of the non-linear :math:`P` at pairs of :math:`k` and :math:`z`.
 
         Args:
@@ -224,7 +250,7 @@ class Emulator:
         pk = np.exp(spline.ev(np.log(k), z))
         return pk * feedback_at(k, z, a_bary, baryon_model) if a_bary else pk
 
-    def log_pk_covariance(self, cosmo: dict, k=None, z=None) -> np.ndarray:
+    def log_pk_covariance(self, cosmo: dict, k: np.ndarray | None = None, z: np.ndarray | None = None) -> np.ndarray:
         r"""Covariance of the error of :math:`\ln P` between all points of a grid.
 
         For the covariance of :math:`P` itself, multiply by the outer product of
@@ -249,7 +275,9 @@ class Emulator:
             covariance += flat @ flat.T
         return covariance
 
-    def pk_derivatives(self, cosmo: dict, k=None, z=None, order: int = 2) -> tuple[np.ndarray, ...]:
+    def pk_derivatives(
+        self, cosmo: dict, k: np.ndarray | None = None, z: np.ndarray | None = None, order: int = 2
+    ) -> tuple[np.ndarray, ...]:
         r"""First and second derivatives of :math:`P(k, z)`, without baryon feedback.
 
         The gradient has one more axis than :math:`P`, for the parameters, and the

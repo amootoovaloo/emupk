@@ -1,0 +1,9 @@
+{% extends "furo/page.html" %}
+
+{# keep the links to the previous and next page, and only the copyright below them #}
+{% block footer %}
+{{ super().split('<div class="bottom-of-page">')[0] }}
+<div class="bottom-of-page">
+  <div class="left-details"><div class="copyright">Copyright &#169; {{ copyright }}</div></div>
+</div>
+{% endblock %}

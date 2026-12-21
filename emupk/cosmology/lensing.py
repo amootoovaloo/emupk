@@ -69,7 +69,7 @@ class RedshiftBins:
         object.__setattr__(self, "n", n / (n @ _trapezoid_weights(z))[:, None])
 
     @classmethod
-    def gaussian(cls, centres, widths, z: np.ndarray) -> "RedshiftBins":
+    def gaussian(cls, centres: np.ndarray, widths: float | np.ndarray, z: np.ndarray) -> "RedshiftBins":
         """Gaussian distributions.
 
         Args:
@@ -84,7 +84,7 @@ class RedshiftBins:
         return cls(z, np.exp(-0.5 * ((z - centres[:, None]) / widths[:, None]) ** 2))
 
     @classmethod
-    def smail(cls, z0, z: np.ndarray, alpha: float = 2.0, beta: float = 1.5) -> "RedshiftBins":
+    def smail(cls, z0: np.ndarray, z: np.ndarray, alpha: float = 2.0, beta: float = 1.5) -> "RedshiftBins":
         r"""Distributions of the form of Smail et al. 1994.
 
         .. math::
@@ -157,6 +157,9 @@ class WeakLensing:
         ValueError: If the bins extend beyond the redshifts of the emulator.
     """
 
+    emulator: Emulator
+    ells: np.ndarray
+
     def __init__(self, emulator: Emulator, bins: RedshiftBins, ells: np.ndarray, steps: int = config.lensing.steps):
         if bins.z[-1] > emulator.z[-1]:
             raise ValueError(f"the redshift bins must end at z = {emulator.z[-1]:g} or below")
@@ -166,7 +169,9 @@ class WeakLensing:
         self._n = np.array([np.interp(self._z, bins.z, n, left=0.0) for n in bins.n])
         self.ells = np.atleast_1d(np.asarray(ells, dtype=float))
 
-    def spectra(self, cosmo: dict, a_bary: float = 0.0, baryon_model: str = "AGN", ia_slope: float = 0.0):
+    def spectra(
+        self, cosmo: dict, a_bary: float = 0.0, baryon_model: str = "AGN", ia_slope: float = 0.0
+    ) -> LensingSpectra:
         r"""Every term of the spectra separately, without errors.
 
         Args:

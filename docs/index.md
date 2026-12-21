@@ -5,8 +5,7 @@ hide-toc: true
 # emupk
 
 ```{raw} html
-<p class="hero">A fast and accurate emulator of the matter power spectrum and weak lensing spectra of CLASS, with errors and
-derivatives.</p>
+<p class="hero">A fast and accurate emulator of the matter and weak lensing power spectra, with errors and derivatives.</p>
 ```
 
 ```{raw} html

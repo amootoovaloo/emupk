@@ -146,7 +146,7 @@ class Training:
         log_amplitude_bounds: Limits of the logarithm of the kernel variance.
         log_scale_bounds: Limits of the logarithm of each lengthscale.
         log_noise_bounds: Limits of the logarithm of the noise variance.
-        log_scale_starts: Starting points for every lengthscale. The best fit is kept.
+        log_scale_starts: Starting points of the lengthscales; the best fit is kept.
         log_noise_start: Starting point for the logarithm of the noise variance.
         max_iterations: Iterations of the optimiser, for each starting point.
     """
