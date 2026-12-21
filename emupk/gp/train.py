@@ -1,7 +1,7 @@
 """Training of the emulator: a semi-parametric GP for each principal component.
 
 Each GP is a second-order polynomial with a Gaussian prior on its coefficients, plus
-a residual with an RBF kernel (see `emupk.gp.GPBank`). The coefficients are
+a residual with an RBF kernel (see `emupk.gp.bank.GPBank`). The coefficients are
 marginalised analytically, and the kernel parameters maximise the evidence.
 """
 
@@ -13,15 +13,15 @@ from scipy.optimize import minimize
 
 from emupk import config
 from emupk.config import Setup
-from emupk.gp import GPBank, polynomial
-from emupk.model import Component, Model, log_primordial
+from emupk.gp.bank import GPBank, polynomial
+from emupk.gp.model import Component, Model, log_primordial
 
 
 def log_parts(data: dict) -> dict[str, np.ndarray]:
     r"""Splits the spectra into the components of the model.
 
     Args:
-        data: The result of `emupk.simulate.simulate`.
+        data: The result of `emupk.cosmology.simulate.simulate`.
 
     Returns:
         :math:`\ln P_\mathrm{lin}(k, 0)`, :math:`\ln A(z)` and
@@ -133,7 +133,7 @@ def train(data: dict, setup: Setup, workers: int = 4) -> Model:
     """Trains the emulator.
 
     Args:
-        data: The result of `emupk.simulate.simulate`.
+        data: The result of `emupk.cosmology.simulate.simulate`.
         setup: The setup with which it was made.
         workers: Number of processes.
 

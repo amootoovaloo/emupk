@@ -34,8 +34,8 @@ oscillations.
 | Prior box | Wider | {ref}`Narrower <prior-box>` |
 | Units of $P$ | Mpc³ | (Mpc/$h$)³ |
 
-- **The training set was made again.** In the original one, CLASS had not found the non-linear scale for some cosmologies, which
-  caused {ref}`jumps <jumps>`. The narrower prior box avoids them.
+- **The training set was made again**, with {doc}`settings of CLASS <working-with-class>` that give smooth spectra everywhere in the
+  prior box.
 - **Baryon feedback** now takes $k$ in $h$/Mpc, as in the published fit. Before, $k$ was divided by $h$ once more.
 - **Second derivatives** of $P(k, z)$ are now symmetric. Before, some mixed terms were not combined correctly.
 - **The lensing spectra** no longer need CLASS.

@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from emupk import config
-from emupk.gp import GPBank
+from emupk.gp.bank import GPBank
 
 
 def log_primordial(params: dict, k: np.ndarray) -> tuple[np.ndarray, dict, dict]:

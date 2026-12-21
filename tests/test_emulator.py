@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from emupk import Emulator, OutsidePriorError, baryon_feedback
-from emupk.gp import polynomial
+from emupk.gp.bank import polynomial
 
 # fourth-order central differences
 STENCIL = {-2: 1 / 12, -1: -2 / 3, 1: 2 / 3, 2: -1 / 12}

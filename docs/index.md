@@ -79,7 +79,7 @@ Each part compared with CLASS, for 200 cosmologies that it has not seen.
 get-started
 tutorials/index
 how-it-works
-class-challenges
+working-with-class
 accuracy
 since-the-papers
 ```

@@ -98,8 +98,8 @@ patterns that were left out. Both keep their correlations over $k$ and $z$, whic
 ## The training set
 
 An emulator can only be as good as its training set. CLASS is run at 1,000 points of a maximin Latin hypercube, which fills the
-{ref}`prior box <prior-box>` evenly, and every run is checked. This was the hardest part of making `emupk`:
-{doc}`class-challenges` explains why.
+{ref}`prior box <prior-box>` evenly, and every spectrum is checked. {doc}`working-with-class` explains how the settings are
+chosen.
 
 ## Weak lensing
 

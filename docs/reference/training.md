@@ -4,9 +4,9 @@
 .. automodule:: emupk.config
    :members:
 
-.. automodule:: emupk.simulate
+.. automodule:: emupk.cosmology.simulate
    :members:
 
-.. automodule:: emupk.train
+.. automodule:: emupk.gp.train
    :members:
 ```

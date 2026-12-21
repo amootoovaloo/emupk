@@ -21,8 +21,8 @@ import numpy as np
 class Setup:
     """The prior box and grid of the emulator, and the settings of CLASS.
 
-    Below the lower limits of omega_cdm, ln10^{10}A_s and n_s, CLASS cannot find
-    the non-linear scale up to z_max with this class_k_max.
+    The prior box and class_k_max were chosen together, so that CLASS finds the
+    non-linear scale everywhere in the box up to z_max.
 
     Attributes:
         priors: Lower and upper limit of each cosmological parameter. The order
@@ -176,7 +176,7 @@ class BaryonFit:
 
     From Table 2 of Harnois-Deraps et al. 2014 (arXiv:1407.4301). Each term is a
     polynomial in the scale factor :math:`a = 1 / (1 + z)`, given by its coefficients of
-    :math:`a^2`, :math:`a` and 1. See `emupk.baryons` for the formula.
+    :math:`a^2`, :math:`a` and 1. See `emupk.cosmology.baryons` for the formula.
 
     Attributes:
         a_z: The amplitude of the suppression.

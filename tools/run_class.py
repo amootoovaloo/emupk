@@ -15,7 +15,7 @@ from paths import DATA, DESIGN
 from scipy.stats import qmc
 
 from emupk.config import Setup
-from emupk.simulate import simulate
+from emupk.cosmology.simulate import simulate
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

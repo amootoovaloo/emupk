@@ -1,13 +1,13 @@
 # Internals
 
 ```{eval-rst}
-.. automodule:: emupk.model
+.. automodule:: emupk.gp.model
    :members:
 
-.. automodule:: emupk.gp
+.. automodule:: emupk.gp.bank
    :members:
 
-.. automodule:: emupk.interpolation
+.. automodule:: emupk.gp.interpolation
    :members:
 
 .. automodule:: emupk.plotting

@@ -1,8 +1,8 @@
 import numpy as np
 
 from emupk import config
-from emupk.gp import GPBank, polynomial
-from emupk.train import fit_gp, negative_log_evidence
+from emupk.gp.bank import GPBank, polynomial
+from emupk.gp.train import fit_gp, negative_log_evidence
 
 
 def target(x):

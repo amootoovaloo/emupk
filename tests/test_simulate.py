@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from emupk.config import Setup
-from emupk.simulate import power_spectra
+from emupk.cosmology.simulate import power_spectra
 
 
 def test_scale_covers_the_prior_box():

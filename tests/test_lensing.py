@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from emupk import RedshiftBins, WeakLensing
-from emupk.background import Background
+from emupk.cosmology.background import Background
 
 PAIRS = tuple(zip(*[(0, 0), (1, 0), (1, 1), (2, 0), (2, 1), (2, 2)]))
 

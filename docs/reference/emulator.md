@@ -7,6 +7,6 @@
 .. automodule:: emupk.prediction
    :members:
 
-.. automodule:: emupk.baryons
+.. automodule:: emupk.cosmology.baryons
    :members:
 ```

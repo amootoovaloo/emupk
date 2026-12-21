@@ -14,7 +14,7 @@ from paths import DATA, MODEL, TEST_SAMPLE
 from score import score
 
 from emupk import Emulator, Setup
-from emupk.train import train
+from emupk.gp.train import train
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

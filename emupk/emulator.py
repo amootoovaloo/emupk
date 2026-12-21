@@ -11,9 +11,9 @@ from pathlib import Path
 import numpy as np
 from scipy.interpolate import RectBivariateSpline
 
-from emupk.baryons import baryon_feedback, feedback_at
-from emupk.interpolation import GridSpline
-from emupk.model import Model
+from emupk.cosmology.baryons import baryon_feedback, feedback_at
+from emupk.gp.interpolation import GridSpline
+from emupk.gp.model import Model
 from emupk.prediction import Prediction
 
 

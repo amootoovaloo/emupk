@@ -1,9 +1,9 @@
 # Weak lensing
 
 ```{eval-rst}
-.. automodule:: emupk.lensing
+.. automodule:: emupk.cosmology.lensing
    :members:
 
-.. automodule:: emupk.background
+.. automodule:: emupk.cosmology.background
    :members:
 ```

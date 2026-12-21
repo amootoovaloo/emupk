@@ -34,9 +34,9 @@ class_k_max = 200.0
 
 Some advice:
 
-- **Low `omega_cdm`, `ln10^{10}A_s` and `n_s` together are dangerous.** There, CLASS may not find the non-linear scale at high
-  redshift ({ref}`why <jumps>`). If you need lower values, raise `class_k_max`, which makes CLASS slower, or lower `z_max`.
-- **Keep `nk` at 400 or more.** With fewer points, the baryon acoustic oscillations are not resolved.
+- **Match `class_k_max` to your prior box.** Lower values of `omega_cdm`, `ln10^{10}A_s` and `n_s`, or a higher `z_max`, need a
+  larger one ({ref}`why <jumps>`). CLASS then takes longer.
+- **Keep `nk` at 400 or more.** This resolves the baryon acoustic oscillations.
 - **A larger box needs more training points** for the same accuracy.
 
 ## 3. Test the worst corner
@@ -45,14 +45,14 @@ Before you start a long run, check the corner where the power on small scales is
 
 ```python
 from emupk.config import Setup
-from emupk.simulate import power_spectra
+from emupk.cosmology.simulate import power_spectra
 
 setup = Setup()
 corner = {name: low for name, (low, high) in setup.priors.items()}
 power_spectra(corner, setup)
 ```
 
-If CLASS fails there, you get an error that says so:
+If the range of wavenumbers is too short, a message tells you at which redshift, and you can raise `class_k_max`:
 
 ```text
 RuntimeError: CLASS found no non-linear scale at z = 4.20; P_nl jumps to P_lin

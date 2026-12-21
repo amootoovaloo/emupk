@@ -21,7 +21,7 @@ and the intrinsic alignment kernel
     \qquad D(z) = \sqrt{A(z)}.
 
 No CLASS run is needed: :math:`P(k, z)` and the growth come from the emulator, and
-distances from `emupk.background`.
+distances from `emupk.cosmology.background`.
 """
 
 from dataclasses import dataclass
@@ -30,10 +30,10 @@ import numpy as np
 from scipy.interpolate import RectBivariateSpline
 
 from emupk import config
-from emupk.background import Background
-from emupk.baryons import feedback_at, feedback_slope_at
+from emupk.cosmology.background import Background
+from emupk.cosmology.baryons import feedback_at, feedback_slope_at
 from emupk.emulator import Emulator
-from emupk.interpolation import GridSpline
+from emupk.gp.interpolation import GridSpline
 from emupk.prediction import Prediction
 
 
