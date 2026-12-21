@@ -21,7 +21,7 @@ derivatives.</p>
       <source src="_static/emupk-dark.mp4" type="video/mp4">
     </video>
   </div>
-  <p>Every curve is a prediction of <code>emupk</code>. The dashed line is CLASS, for the cosmology where the dials stop.</p>
+  <p>Every curve is a prediction of <code>emupk</code>. The dashed line is CLASS, for the cosmology where the dials stop, at every redshift.</p>
 </div>
 <script type="module">
   const host = document.getElementById("emupk-demo");

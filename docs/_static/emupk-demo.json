@@ -130,24 +130,24 @@
    "length": 29000,
    "type": "<f8"
   },
-  "class": {
-   "offset": 584656,
-   "length": 250,
-   "type": "<f8"
-  },
   "linear_power/table": {
-   "offset": 586656,
+   "offset": 584656,
    "length": 5750,
    "type": "<f4"
   },
   "growth/table": {
-   "offset": 609656,
+   "offset": 607656,
    "length": 100,
    "type": "<f4"
   },
   "nonlinear_boost/table": {
-   "offset": 610056,
+   "offset": 608056,
    "length": 150000,
+   "type": "<f4"
+  },
+  "class": {
+   "offset": 1208056,
+   "length": 5000,
    "type": "<f4"
   }
  },
@@ -190,5 +190,5 @@
   "n_s": 0.96,
   "h": 0.78
  },
- "class_seconds": 16
+ "class_seconds": 17
 }

@@ -16,7 +16,7 @@ The median difference from CLASS is 0.003%, and the largest is 0.47%, over 200 t
 
 ![The power spectrum follows as each cosmological parameter changes, and CLASS then agrees with the emulator](examples/figures/emupk.gif)
 
-*Every curve is a prediction of `emupk`. The dashed line is CLASS, for the cosmology where the dials stop.*
+*Every curve is a prediction of `emupk`. The dashed line is CLASS, for the cosmology where the dials stop, at every redshift.*
 
 ## Install
 

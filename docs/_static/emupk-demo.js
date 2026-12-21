@@ -73,7 +73,17 @@ export function buildModel(description, buffer) {
     for (const part of parts) addComponent(part, theta, step, out);
     return out.map(Math.exp);
   }
-  return { k, names, power, classPower: get("class") };
+  /** P(k) of CLASS where the dials stop, at redshift z. */
+  const classTable = get("class");
+  function classPower(z) {
+    const step = Math.round(z / description.z_step);
+    return Float64Array.from(k, (_, j) => {
+      let sum = 0;
+      for (let m = 0; m < nodes; m++) sum += zWeights[step * nodes + m] * classTable[j * nodes + m];
+      return Math.exp(sum);
+    });
+  }
+  return { k, names, power, classPower };
 }
 
 /** How long ago light at this redshift was emitted, in billions of years. */
@@ -176,20 +186,20 @@ export async function mount(host, folder) {
   const ticks = make("g", {}, axes);
   const drawTicks = () => {
     ticks.replaceChildren();
-    const step = top > 2600 ? 1000 : 500;
+    const step = top > 2600 ? 1000 : top > 1200 ? 500 : top > 600 ? 200 : 100;
     for (let value = 0; value <= top; value += step) {
       make("path", { d: `M${PLOT.left} ${yOf(value)}h5` }, ticks);
       make("text", { x: PLOT.left - 7, y: yOf(value) + 4, "text-anchor": "end", class: "y-number" }, ticks, value);
     }
   };
 
-  let startCurve = timesK(model.power(start));
-  const classCurve = timesK(model.classPower);
+  let reference = { ...start };
   const before = make("path", { class: "before" }, svg);
   const trail = Array.from({ length: TRAIL }, () => make("path", { class: "trail" }, svg));
   const curve = make("path", { class: "curve" }, svg);
   const exact = make("path", { class: "exact" }, svg);
   const meaning = make("text", { x: PLOT.left + 20, y: PLOT.top + 22, class: "meaning" }, svg);
+  const when = make("text", { x: PLOT.right - 4, y: PLOT.top + 49, "text-anchor": "end", class: "when" }, svg);
   const speed = make("g", { class: "speed", opacity: 0 }, svg);
   // the name and its time in one line of text, so that they never overlap
   const timing = (parent, y, name, nameClass) => {
@@ -201,12 +211,11 @@ export async function mount(host, folder) {
   const classLine = make("g", {}, speed);
   timing(classLine, PLOT.top + 49, "CLASS", "name exact-name").textContent = `${description.class_seconds} seconds`;
 
-  const ago = () => (cosmo.z < 0.005 ? "today" : `${yearsAgo(cosmo).toFixed(1)} billion years ago`);
   const say = (name) => {
     meaning.replaceChildren();
     if (!name) return;
     symbol(meaning, LABELS[name]);
-    make("tspan", { dy: LABELS[name][1] ? -5 : 0 }, meaning, `:  ${name !== "z" ? LABELS[name][2] : cosmo.z < 0.005 ? "today" : `looking back ${yearsAgo(cosmo).toFixed(1)} billion years`}`);
+    make("tspan", { dy: LABELS[name][1] ? -5 : 0 }, meaning, `:  ${LABELS[name][2]}`);
   };
 
   // ---- the dials
@@ -276,7 +285,8 @@ export async function mount(host, folder) {
     const begin = performance.now();
     const values = timesK(model.power(cosmo));
     milliseconds += 0.08 * (performance.now() - begin - milliseconds);
-    const wanted = Math.max(1750, 1.18 * Math.max(...values));
+    // zoom in a little on the smaller spectra of the past
+    const wanted = Math.max(1750 / (1 + cosmo.z) ** 0.8, 1.18 * Math.max(...values));
     if (Math.abs(wanted - top) > 2) { top += 0.25 * (wanted - top); dirty = true; } else top = wanted;
     drawTicks();
     if (now - lastTrail > 55) { past.unshift(values); past.length = Math.min(past.length, TRAIL); lastTrail = now; }
@@ -285,8 +295,10 @@ export async function mount(host, folder) {
       path.setAttribute("opacity", 0.55 * (1 - n / TRAIL) ** 1.5);
     });
     curve.setAttribute("d", line(values));
-    before.setAttribute("d", playing ? "" : line(startCurve));
-    exact.setAttribute("d", scene.drawn > 0 ? line(classCurve, Math.max(1, Math.round(scene.drawn * classCurve.length))) : "");
+    // both references are at the redshift of the curve
+    before.setAttribute("d", playing ? "" : line(timesK(model.power({ ...reference, z: cosmo.z }))));
+    exact.setAttribute("d", scene.drawn > 0 ? line(timesK(model.classPower(cosmo.z)), Math.max(1, Math.round(scene.drawn * values.length))) : "");
+    when.textContent = cosmo.z < 0.005 ? "" : `looking back ${yearsAgo(cosmo).toFixed(1)} billion years`;
     exact.setAttribute("opacity", scene.shown);
     meaning.setAttribute("opacity", scene.meaning);
     speed.setAttribute("opacity", scene.speed);
@@ -297,8 +309,8 @@ export async function mount(host, folder) {
   }
 
   // the same scenes as the film of tools/make_animation.py, in seconds
-  const HOLD = 0.6, SWEEP = 1.5, REDSHIFT = 3.2, MOVE = 1.3, DRAW = 0.9, COMPARE = 1.9, BACK = 1.1;
-  const parameters = HOLD + SWEEP * model.names.length, sweeps = parameters + REDSHIFT, total = sweeps + MOVE + DRAW + COMPARE + BACK;
+  const HOLD = 0.6, SWEEP = 1.5, REDSHIFT = 4, MOVE = 1.3, DRAW = 0.9, COMPARE = 1.4, BACK = 1.1;
+  const parameters = HOLD + SWEEP * model.names.length, total = parameters + MOVE + DRAW + COMPARE + REDSHIFT + BACK;
   const between = (a, b, t) => { for (const name of controls) cosmo[name] = a[name] + ease(t) * (b[name] - a[name]); };
   function sceneAt(time) {
     const scene = { drawn: 0, shown: 1, meaning: 0, speed: 0 };
@@ -312,20 +324,17 @@ export async function mount(host, folder) {
       cosmo[active] += reach * Math.sin(2 * Math.PI * ease(t));
       say(active);
       scene.meaning = Math.min(1, 6 * t, 6 * (1 - t));
-    } else if (time < sweeps) {
-      const t = (time - parameters) / REDSHIFT;
-      active = "z";
-      Object.assign(cosmo, start);
-      cosmo.z = priors.z[1] * ease(1 - Math.abs(2 * t - 1));
-      say("z");
-      scene.meaning = Math.min(1, 12 * t, 12 * (1 - t));
-    } else if ((time -= sweeps) < MOVE) between(start, stop, time / MOVE);
-    else if ((time -= MOVE) < DRAW + COMPARE) {
+    } else if ((time -= parameters) < MOVE) between(start, stop, time / MOVE);
+    else if ((time -= MOVE) < DRAW + COMPARE + REDSHIFT) {
+      // CLASS appears, and then goes back in time together with the emulator
+      const t = Math.max(0, (time - DRAW - COMPARE) / REDSHIFT);
       Object.assign(cosmo, stop);
+      cosmo.z = priors.z[1] * ease(1 - Math.abs(2 * t - 1));
+      if (t > 0) active = "z";
       scene.drawn = ease(time / DRAW);
       scene.speed = ease((2 * time) / DRAW - 1);
     } else {
-      const t = (time - DRAW - COMPARE) / BACK;
+      const t = (time - DRAW - COMPARE - REDSHIFT) / BACK;
       between(stop, start, t);
       scene.drawn = 1;
       scene.shown = scene.speed = Math.max(0, 1 - 4 * t);
@@ -337,7 +346,7 @@ export async function mount(host, folder) {
   function stopHere() {
     playing = false;
     past = [];
-    startCurve = timesK(model.power(cosmo));
+    reference = { ...cosmo };
   }
   function takeOver(name) {
     if (playing) stopHere();
@@ -348,8 +357,8 @@ export async function mount(host, folder) {
   }
   function userHint() {
     if (!active) return "Turn a dial.";
-    const text = active === "z" ? `the power spectrum ${ago()}` : LABELS[active][2];
-    return `${text[0].toUpperCase()}${text.slice(1)}. The grey line is where you started.`;
+    const text = LABELS[active][2];
+    return `${text[0].toUpperCase()}${text.slice(1)}.${active === "z" ? "" : " The grey line is where you started."}`;
   }
   function describe() {
     hint.textContent = playing ? "Turn a dial yourself." : userHint();

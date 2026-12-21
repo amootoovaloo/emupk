@@ -49,7 +49,7 @@ if __name__ == "__main__":
         single[f"{name}/table"] = table[:, :, : len(nodes)]
 
     with np.load(CLASS_FILE) as data:
-        arrays["class"] = np.exp(CubicSpline(np.log(data["k"]), np.log(data["power"]))(np.log(K)))
+        single["class"] = CubicSpline(np.log(data["k"]), np.log(data["power"]))(np.log(K))[:, : len(nodes)]
         seconds = float(data["seconds"])
 
     layout, content = {}, b""

@@ -3,14 +3,13 @@
     python tools/make_animation.py class     # one CLASS run: docs/data/animation.npz
     python tools/make_animation.py light     # docs/_static/emupk-light.mp4 (or dark)
 
-It shows k P(k). Every curve is a prediction of the emulator. The dashed curve is CLASS, at the
-cosmology where the parameters stop. Needs matplotlib and ffmpeg.
+It shows k P(k). Every curve is a prediction of the emulator. The dashed curve is CLASS, for
+the cosmology where the parameters stop, at every redshift. Needs matplotlib and ffmpeg.
 """
 
 import subprocess
 import sys
 import time
-from dataclasses import replace
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -18,6 +17,7 @@ import numpy as np
 from matplotlib.collections import LineCollection
 from matplotlib.colors import to_rgba
 from paths import ROOT
+from scipy.interpolate import RectBivariateSpline
 
 from emupk import Emulator, Setup
 from emupk.cosmology.background import Background
@@ -37,7 +37,6 @@ MEANING = {
     "ln10^{10}A_s": "how strong the first fluctuations were",
     "n_s": "how they were spread over scales",
     "h": "how fast the Universe expands today",
-    "z": "today",
 }
 THEMES = {
     "light": dict(back="#ffffff", text="#16191f", soft="#8a93a3", track="#dfe5ee", line="#1f5eb8", trail="#7fb2ee"),
@@ -45,7 +44,7 @@ THEMES = {
 }
 
 # the scenes, in seconds
-HOLD, SWEEP, REDSHIFT, MOVE, DRAW, COMPARE, BACK = 0.6, 1.5, 3.2, 1.3, 0.9, 1.9, 1.1
+HOLD, SWEEP, REDSHIFT, MOVE, DRAW, COMPARE, BACK = 0.6, 1.5, 4.0, 1.3, 0.9, 1.4, 1.1
 
 
 def ease(t):
@@ -79,8 +78,7 @@ def timeline(priors):
         return scene
 
     def redshift(t):
-        z = Z_MAX * ease(1 - abs(2 * t - 1))
-        return {**START, "z": z}, "z", min(1, 12 * t, 12 * (1 - t)), 0.0, 0.0
+        return {**STOP, "z": Z_MAX * ease(1 - abs(2 * t - 1))}, "z", 1.0, 1.0, 1.0
 
     def between(a, b, t):
         return {name: a[name] + ease(t) * (b[name] - a[name]) for name in names}
@@ -88,10 +86,10 @@ def timeline(priors):
     add(HOLD, lambda t: (START, None, 0.0, 0.0, 0.0))
     for name in names:
         add(SWEEP, sweep(name))
-    add(REDSHIFT, redshift)
     add(MOVE, lambda t: (between(START, STOP, t), None, 0.0, 0.0, 0.0))
     add(DRAW, lambda t: (STOP, None, 0.0, ease(t), ease(2 * t - 1)))
     add(COMPARE, lambda t: (STOP, None, 0.0, 1.0, 1.0))
+    add(REDSHIFT, redshift)
     add(BACK, lambda t: (between(STOP, START, t), None, 0.0, max(0, 1 - 4 * t) * 1j, max(0, 1 - 4 * t)))
     return frames
 
@@ -120,7 +118,7 @@ def render(name):
     """Draw every frame, and pipe them to ffmpeg."""
     theme, emulator = THEMES[name], Emulator.load()
     with np.load(CLASS_FILE) as data:
-        class_power = np.exp(np.interp(np.log(K), np.log(data["k"]), np.log(data["power"]))) * K
+        class_log_power = RectBivariateSpline(np.log(data["k"]), data["z"], np.log(data["power"]))
         seconds = float(data["seconds"])
 
     matplotlib.use("Agg")  # draw off screen, at exactly the size of the video
@@ -129,7 +127,7 @@ def render(name):
     fig = plt.figure(figsize=SIZE, dpi=DPI, facecolor=theme["back"])
     ax = fig.add_axes((0.105, 0.37, 0.865, 0.56), facecolor=theme["back"])
     ax.spines[["top", "right"]].set_visible(False)
-    ax.set(xscale="log", xlim=(K[0], K[-1]), ylim=(0, 1750), yticks=(0, 500, 1000, 1500))
+    ax.set(xscale="log", xlim=(K[0], K[-1]), ylim=(0, 1750))
     ax.set_xlabel(r"$k$  [$h\,\mathrm{Mpc}^{-1}$]", color=theme["soft"], labelpad=1)
     ax.set_ylabel(r"$k\,P(k)$  [$(\mathrm{Mpc}/h)^2$]", color=theme["soft"])
     ax.tick_params(colors=theme["soft"], which="both", labelcolor=theme["soft"], labelsize=10)
@@ -139,6 +137,7 @@ def render(name):
     (curve,) = ax.plot([], [], color=theme["line"], lw=3.2, zorder=4)
     (exact,) = ax.plot([], [], color=theme["text"], lw=1.5, ls=(0, (5, 4)), zorder=5)
     meaning = ax.text(0.03, 0.9, "", transform=ax.transAxes, color=theme["text"], fontsize=15)
+    when = ax.text(0.99, 0.9, "", transform=ax.transAxes, color=theme["text"], fontsize=15, ha="right")
     speed = [
         ax.text(0.03, 0.9, "emupk", transform=ax.transAxes, color=theme["line"], fontsize=15, weight="bold"),
         ax.text(0.15, 0.9, "1 millisecond", transform=ax.transAxes, color=theme["text"], fontsize=15),
@@ -177,12 +176,16 @@ def render(name):
 
         fading = isinstance(drawn, complex)
         shown = len(K) if fading else int(drawn * len(K))
-        exact.set_data(K[:shown], class_power[:shown])
+        exact.set_data(K[:shown], (K * np.exp(class_log_power(np.log(K), z)[:, 0]))[:shown])
         exact.set_alpha(drawn.imag if fading else 1.0)
         for text in speed:
             text.set_alpha(label)
-        meant = f"looking back {years_ago(parameters, z):.1f} billion years" if z > 0.005 else MEANING.get(active)
-        meaning.set_text(f"{LABELS[active]}:  {meant}" if active else "")
+        meaning.set_text(f"{LABELS[active]}:  {MEANING[active]}" if active in MEANING else "")
+        when.set_text(f"looking back {years_ago(parameters, z):.1f} billion years" if z > 0.005 else "")
+        top = 1750 / (1 + z) ** 0.8  # zoom in a little on the smaller spectra of the past
+        ax.set_ylim(0, top)
+        ax.set_yticks(np.arange(0, top, 500 if top > 1200 else 200 if top > 600 else 100))
+        ax.minorticks_off()
         meaning.set_alpha(strength)
         for parameter, update in dials.items():
             low, high = limits[parameter]
@@ -201,11 +204,11 @@ def run_class():
     from emupk.cosmology.simulate import power_spectra
 
     start = time.perf_counter()
-    setup = replace(Setup(), nz=2)
+    setup = Setup()
     nonlinear, _ = power_spectra(STOP, setup)
     seconds = time.perf_counter() - start
-    np.savez_compressed(CLASS_FILE, k=setup.k, power=nonlinear[:, 0], seconds=seconds)
-    difference = Emulator.load().pk(STOP, setup.k.clip(max=50.0), [0.0])[:, 0] / nonlinear[:, 0] - 1
+    np.savez_compressed(CLASS_FILE, k=setup.k, z=setup.z, power=nonlinear, seconds=seconds)
+    difference = Emulator.load().pk(STOP, setup.k.clip(max=50.0), setup.z) / nonlinear - 1
     print(f"CLASS took {seconds:.1f} s; largest difference {100 * np.abs(difference).max():.3f}%")
 
 
