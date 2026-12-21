@@ -347,12 +347,12 @@ export async function mount(host, folder) {
     describe();
   }
   function userHint() {
-    if (!active) return "Turn a dial: the emulator runs in your browser.";
+    if (!active) return "Turn a dial.";
     const text = active === "z" ? `the power spectrum ${ago()}` : LABELS[active][2];
     return `${text[0].toUpperCase()}${text.slice(1)}. The grey line is where you started.`;
   }
   function describe() {
-    hint.textContent = playing ? "Turn a dial yourself: the emulator runs in your browser." : userHint();
+    hint.textContent = playing ? "Turn a dial yourself." : userHint();
     button.textContent = playing ? "Pause" : "Play";
   }
   button.addEventListener("click", () => {
