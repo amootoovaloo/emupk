@@ -8,7 +8,7 @@ from scipy import linalg
 
 
 def polynomial(x: np.ndarray) -> np.ndarray:
-    """Basis functions 1, x and x^2.
+    """Basis functions :math:`1`, :math:`x` and :math:`x^2`.
 
     Args:
         x: Points, of shape (n, d).
@@ -21,24 +21,37 @@ def polynomial(x: np.ndarray) -> np.ndarray:
 
 @dataclass(frozen=True)
 class GPBank:
-    """Trained GPs that share the same training inputs.
+    r"""Trained GPs that share the same training inputs.
 
     Each GP is a second-order polynomial, with a Gaussian prior on its coefficients,
-    plus a residual with an RBF kernel, both in the scaled inputs
-    ``x = whitening @ (theta - mean_theta)``. The mean prediction is
-    ``[1, x, x**2] @ beta + kernel(x, x_train) @ alpha``.
+    plus a residual with an RBF kernel. Both are functions of the scaled inputs
+    :math:`\mathbf{x} = \mathbf{W}(\boldsymbol\theta - \bar{\boldsymbol\theta})`.
+    The mean prediction is
+
+    .. math::
+
+        f(\mathbf{x}) = \boldsymbol\phi(\mathbf{x})^\top \boldsymbol\beta
+        + \sum_{n=1}^{N} k(\mathbf{x}, \mathbf{x}_n)\,\alpha_n,
+
+    where :math:`\boldsymbol\phi = (1, \mathbf{x}, \mathbf{x}^2)`, and the kernel is
+
+    .. math::
+
+        k(\mathbf{x}, \mathbf{x}') = \sigma^2 \exp\left[-\frac{1}{2}
+        \sum_{i=1}^{d} \frac{(x_i - x_i')^2}{\ell_i^2}\right].
 
     The shapes are for G GPs, N training points and d inputs.
 
     Attributes:
         x_train: Scaled training inputs, (N, d).
-        mean_theta: Centre of the inputs, (d,).
-        whitening: Scaling matrix of the inputs, (d, d).
-        log_params: Ln of the kernel variance, then of the lengthscales, (G, 1 + d).
+        mean_theta: Centre of the inputs, :math:`\bar{\boldsymbol\theta}`, (d,).
+        whitening: Scaling matrix of the inputs, :math:`\mathbf{W}`, (d, d).
+        log_params: Ln of the kernel variance :math:`\sigma^2`, then of the
+            lengthscales :math:`\ell_i`, (G, 1 + d).
         log_noise: Ln of the noise variance, (G,).
         beta_var: Prior variance of the polynomial coefficients, (G,).
-        beta: Posterior mean of the polynomial coefficients, (G, 1 + 2 d).
-        alpha: Kernel weights, (G, N).
+        beta: Posterior mean of the coefficients :math:`\boldsymbol\beta`, (G, 1 + 2 d).
+        alpha: Kernel weights :math:`\alpha_n`, (G, N).
     """
 
     x_train: np.ndarray

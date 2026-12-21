@@ -95,35 +95,11 @@ The error of $\ln P$ combines the predictive variance of every Gaussian Process,
 patterns that were left out. Both keep their correlations over $k$ and $z$, which matter for the lensing spectra. The
 {doc}`tutorial on errors <tutorials/02-errors>` shows them.
 
-(jumps)=
-## Jumps in the training set
+## The training set
 
-An emulator can only be as good as its training set. CLASS computes the non-linear power spectrum with halofit, which first has
-to find the scale at which structure becomes non-linear. At high redshift this scale is very small, so it is found at large
-$k$. If it lies beyond the largest wavenumber that CLASS was given, CLASS **silently returns the linear power spectrum**.
-
-The boost then jumps to exactly 1 from one redshift to the next. This is a cosmology with little small-scale structure, outside
-our prior box, for three values of the largest wavenumber:
-
-```{code-cell} python3
-:tags: [hide-input]
-
-with np.load("data/class_jump.npz") as data:
-    z, k_max, outside, inside = (data[name] for name in ("z", "k_max", "outside", "inside"))
-
-fig, ax = plt.subplots()
-for limit, values, colour in zip(k_max, outside, ("#f47230", "#00b894", "#6a4ce2")):
-    ax.semilogy(z, values, color=colour, label=rf"outside the box, $k_\mathrm{{max}} = {limit}\,h$/Mpc")
-ax.semilogy(z, inside, color=COLORS["emulator"], ls=(0, (5, 3)), label=r"inside the box, $k_\mathrm{max} = 200\,h$/Mpc")
-ax.set(xlabel="$z$", ylabel=r"$P / P_\mathrm{lin}$  at  $k = 10\,h\,\mathrm{Mpc}^{-1}$")
-ax.legend(fontsize=10)
-plt.show()
-```
-
-No smooth emulator can learn such a jump, and its error spreads to the cosmologies nearby. So:
-
-- the prior box and the largest wavenumber of CLASS were chosen so that this never happens inside the box
-- every run is checked, and a run in which CLASS fails is an error
+An emulator can only be as good as its training set. CLASS is run at 1,000 points of a maximin Latin hypercube, which fills the
+{ref}`prior box <prior-box>` evenly, and every run is checked. This was the hardest part of making `emupk`:
+{doc}`class-challenges` explains why.
 
 ## Weak lensing
 

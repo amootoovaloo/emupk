@@ -1,7 +1,9 @@
-"""The matter power spectrum and its components, with errors and derivatives.
+r"""The matter power spectrum and its components, with errors and derivatives.
 
-Everything is computed and interpolated as ln P, on a grid in ln k and z, and
-the exponential is taken once at the end. k is in h/Mpc and P in (Mpc/h)^3.
+Everything is computed and interpolated as :math:`\ln P`, on a grid in
+:math:`\ln k` and :math:`z`, and the exponential is taken once at the end.
+:math:`k` is in :math:`h/\mathrm{Mpc}` and :math:`P` in
+:math:`(\mathrm{Mpc}/h)^3`.
 """
 
 from pathlib import Path
@@ -20,11 +22,17 @@ class OutsidePriorError(ValueError):
 
 
 class Emulator:
-    """The matter power spectrum for a dictionary of cosmological parameters.
+    r"""The matter power spectrum for a dictionary of cosmological parameters.
 
-    It is split as P(k, z) = A(z) [1 + q(k, z)] P_lin(k, 0). The `predict` methods
-    return each part, or P(k, z), as a `Prediction`: its mean and, if asked for, its
-    error and first derivatives. `pk` returns the mean of P(k, z) as an array.
+    It is split as
+
+    .. math::
+
+        P(k, z) = A(z)\,[1 + q(k, z)]\,P_\mathrm{lin}(k, 0).
+
+    The ``predict`` methods return each part, or :math:`P(k, z)`, as a
+    `Prediction`: its mean and, if asked for, its error and first derivatives.
+    `pk` returns the mean of :math:`P(k, z)` as an array.
 
     In every method, parameters outside the prior box raise OutsidePriorError. Use
     `in_prior` to check first, for example to return a log-likelihood of minus
@@ -72,10 +80,14 @@ class Emulator:
         return not self._outside(cosmo)
 
     def predict_growth(self, cosmo: dict, z=None, error: bool = False, first_der: bool = False) -> Prediction:
-        """Growth of the linear power spectrum, A(z) = P_lin(k, z) / P_lin(k, 0).
+        r"""Growth of the linear power spectrum.
 
-        It is measured at the smallest k, because massive neutrinos make the growth
-        depend slightly on k.
+        .. math::
+
+            A(z) = \frac{P_\mathrm{lin}(k, z)}{P_\mathrm{lin}(k, 0)}
+
+        It is measured at the smallest :math:`k`, because massive neutrinos make the
+        growth depend slightly on :math:`k`.
 
         Args:
             cosmo: Cosmological parameters, by name.
@@ -90,7 +102,7 @@ class Emulator:
         return self._predict(cosmo, ("growth",), self.k[:1], z, error, first_der, lambda x: x[0])
 
     def predict_linear_power(self, cosmo: dict, k=None, error: bool = False, first_der: bool = False) -> Prediction:
-        """Linear power spectrum today, P_lin(k, 0).
+        r"""Linear power spectrum today, :math:`P_\mathrm{lin}(k, 0)`.
 
         Args:
             cosmo: Cosmological parameters, by name.
@@ -105,7 +117,7 @@ class Emulator:
         return self._predict(cosmo, ("linear_power",), k, self.z[:1], error, first_der, lambda x: x[:, 0])
 
     def predict_boost(self, cosmo: dict, k=None, z=None, error: bool = False, first_der: bool = False) -> Prediction:
-        """Effect of non-linear clustering, 1 + q(k, z).
+        """Effect of non-linear clustering, :math:`1 + q(k, z)`.
 
         Args:
             cosmo: Cosmological parameters, by name.
@@ -129,7 +141,7 @@ class Emulator:
         a_bary: float = 0.0,
         baryon_model: str = "AGN",
     ) -> Prediction:
-        """Non-linear power spectrum, P(k, z).
+        """Non-linear power spectrum, :math:`P(k, z)`.
 
         Args:
             cosmo: Cosmological parameters, by name.
@@ -167,7 +179,7 @@ class Emulator:
         )
 
     def pk(self, cosmo: dict, k=None, z=None, a_bary: float = 0.0, baryon_model: str = "AGN") -> np.ndarray:
-        """Mean of the non-linear P(k, z), as an array.
+        """Mean of the non-linear :math:`P(k, z)`, as an array.
 
         Args:
             cosmo: Cosmological parameters, by name.
@@ -186,7 +198,7 @@ class Emulator:
         return pk * baryon_feedback(k, z, a_bary, baryon_model) if a_bary else pk
 
     def pk_at(self, cosmo: dict, k, z, a_bary: float = 0.0, baryon_model: str = "AGN") -> np.ndarray:
-        """Mean of the non-linear P at pairs of k and z, instead of on a grid.
+        """Mean of the non-linear :math:`P` at pairs of :math:`k` and :math:`z`.
 
         Args:
             cosmo: Cosmological parameters, by name.
@@ -206,9 +218,10 @@ class Emulator:
         return pk * feedback_at(k, z, a_bary, baryon_model) if a_bary else pk
 
     def log_pk_covariance(self, cosmo: dict, k=None, z=None) -> np.ndarray:
-        """Covariance of the error of ln P between all points of a grid.
+        r"""Covariance of the error of :math:`\ln P` between all points of a grid.
 
-        For the covariance of P itself, multiply by the outer product of P.
+        For the covariance of :math:`P` itself, multiply by the outer product of
+        :math:`P`.
 
         Args:
             cosmo: Cosmological parameters, by name.
@@ -230,7 +243,7 @@ class Emulator:
         return covariance
 
     def pk_derivatives(self, cosmo: dict, k=None, z=None, order: int = 2) -> tuple[np.ndarray, ...]:
-        """P(k, z) with its first and second derivatives, without baryon feedback.
+        """First and second derivatives of :math:`P(k, z)`, without baryon feedback.
 
         Args:
             cosmo: Cosmological parameters, by name.

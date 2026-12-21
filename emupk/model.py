@@ -1,12 +1,14 @@
-"""The trained model: the three components of ln P(k, z), and its file format.
+r"""The trained model: its three components, and its file format.
 
-    ln P(k, z) = ln P_lin(k, 0) + ln A(z) + ln(1 + q(k, z))
+.. math::
+
+    \ln P(k, z) = \ln P_\mathrm{lin}(k, 0) + \ln A(z) + \ln[1 + q(k, z)]
 
 The components are
 
-    linear_power     P_lin(k, 0), the linear power spectrum today
-    growth           A(z), its growth with redshift, equal to 1 today
-    nonlinear_boost  1 + q(k, z), the effect of non-linear clustering
+- ``linear_power``, :math:`P_\mathrm{lin}(k, 0)`: the linear power spectrum today
+- ``growth``, :math:`A(z)`: its growth with redshift, equal to 1 today
+- ``nonlinear_boost``, :math:`1 + q(k, z)`: the effect of non-linear clustering
 """
 
 import json
@@ -20,9 +22,11 @@ from emupk.gp import GPBank
 
 
 def log_primordial(params: dict, k: np.ndarray) -> tuple[np.ndarray, dict, dict]:
-    """The exact dependence of ln P_lin on A_s and n_s.
+    r"""The exact dependence of :math:`\ln P_\mathrm{lin}` on :math:`A_s` and :math:`n_s`.
 
-    This is ln(10^10 A_s) + n_s ln(k h / k_pivot).
+    .. math::
+
+        \ln(10^{10} A_s) + n_s \ln\frac{k h}{k_\mathrm{pivot}}
 
     Args:
         params: Cosmological parameters, by name.
@@ -42,7 +46,7 @@ def log_primordial(params: dict, k: np.ndarray) -> tuple[np.ndarray, dict, dict]
 
 @dataclass(frozen=True)
 class Component:
-    """One component of ln P: a mean plus principal patterns weighted by GPs.
+    r"""One component of :math:`\ln P`: a mean plus patterns weighted by GPs.
 
     The shapes are for M grid points, G GPs, d' inputs and R further patterns.
 
@@ -146,7 +150,7 @@ class Model:
         return terms
 
     def log_pk(self, theta: np.ndarray, order: int = 0) -> list[np.ndarray]:
-        """Ln P(k, z), and its derivatives.
+        r"""Value of :math:`\ln P(k, z)`, and its derivatives.
 
         Args:
             theta: The parameters, of shape (d,).

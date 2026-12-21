@@ -1,4 +1,4 @@
-"""Expansion history and distances in flat LCDM with massive neutrinos, without CLASS."""
+r"""Expansion history and distances in flat :math:`\Lambda`\ CDM, without CLASS."""
 
 import numpy as np
 from scipy.interpolate import CubicSpline
@@ -14,10 +14,16 @@ def _momentum_quadrature() -> tuple[np.ndarray, np.ndarray]:
 
 
 class Background:
-    """Expansion rate and distances for one cosmology.
+    r"""Expansion rate and distances for one cosmology.
 
-    The gradients are with respect to `parameters`. They follow from
-    E(z)^2 = 1 + S(z) / h^2, where S is linear in omega_cdm + omega_b.
+    The universe is flat, with massive neutrinos. The gradients are with respect to
+    `parameters`. They follow from
+
+    .. math::
+
+        E(z)^2 = 1 + \frac{S(z)}{h^2},
+
+    where :math:`S` is linear in :math:`\omega_\mathrm{cdm} + \omega_b`.
 
     Args:
         params: Cosmological parameters, by name.
@@ -50,7 +56,7 @@ class Background:
         self._distance_gradient = CubicSpline(z, slopes, axis=1).antiderivative()
 
     def expansion(self, z: np.ndarray) -> np.ndarray:
-        """Expansion rate, E(z) = H(z) / H0.
+        """Expansion rate, :math:`E(z) = H(z) / H_0`.
 
         Args:
             z: Redshifts.
@@ -63,7 +69,11 @@ class Background:
         return np.sqrt(self._cold * (1 + z) ** 3 + radiation + self._neutrinos(z) + self._lambda)
 
     def distance(self, z: np.ndarray) -> np.ndarray:
-        """Comoving distance.
+        r"""Comoving distance.
+
+        .. math::
+
+            \chi(z) = \frac{c}{H_0} \int_0^z \frac{\mathrm{d}z'}{E(z')}
 
         Args:
             z: Redshifts, up to z_max.
@@ -78,12 +88,12 @@ class Background:
 
     @property
     def log_omega_m_gradient(self) -> np.ndarray:
-        """Gradient of ln Omega_m, of shape (3,)."""
+        r"""Gradient of :math:`\ln\Omega_m`, of shape (3,)."""
         matter = 1 / (self.omega_m * self._h**2)
         return np.array([matter, matter, -2 / self._h])
 
     def log_expansion_gradient(self, z: np.ndarray) -> np.ndarray:
-        """Gradient of ln E(z).
+        r"""Gradient of :math:`\ln E(z)`.
 
         Args:
             z: Redshifts, of shape (nz,).

@@ -1,4 +1,16 @@
-"""Baryon feedback on the matter power spectrum."""
+r"""Baryon feedback on the matter power spectrum.
+
+The non-linear power spectrum is multiplied by the fit of Harnois-Deraps et al.
+2014 (arXiv:1407.4301),
+
+.. math::
+
+    1 - A_\mathrm{bary}\left[a_z\,e^{(b_z x - c_z)^3} - d_z\,x\,e^{e_z x}\right],
+    \qquad x = \log_{10}\left(\frac{k}{h\,\mathrm{Mpc}^{-1}}\right),
+
+where :math:`a_z` to :math:`e_z` are polynomials in the scale factor, given by
+`emupk.config.BaryonFit`.
+"""
 
 import numpy as np
 
@@ -29,7 +41,7 @@ def feedback_at(k: np.ndarray, z: np.ndarray, amplitude: float, model: str) -> n
 
 
 def feedback_slope_at(k: np.ndarray, z: np.ndarray, amplitude: float, model: str) -> np.ndarray:
-    """Derivative of `feedback_at` with respect to ln k.
+    r"""Derivative of `feedback_at` with respect to :math:`\ln k`.
 
     Args:
         k: Wavenumbers in h/Mpc.
@@ -47,9 +59,9 @@ def feedback_slope_at(k: np.ndarray, z: np.ndarray, amplitude: float, model: str
 
 
 def baryon_feedback(k: np.ndarray, z: np.ndarray, amplitude: float = 1.0, model: str = "AGN") -> np.ndarray:
-    """Factor multiplying the non-linear P(k, z).
+    r"""Factor multiplying the non-linear :math:`P(k, z)`.
 
-    The published fit is not reliable far beyond k = 10 h/Mpc: there the REF and
+    The published fit is not reliable far beyond :math:`k = 10\,h/\mathrm{Mpc}`: there the REF and
     DBLIM models rise steeply.
 
     Args:

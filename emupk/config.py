@@ -97,7 +97,7 @@ class Physics:
         t_cmb: Temperature of the CMB today, in K.
         boltzmann: Boltzmann constant, in eV/K.
         omega_photon_h2: Density of the photons, for t_cmb.
-        hubble_distance: c / H0, in Mpc/h.
+        hubble_distance: :math:`c / H_0`, in Mpc/h.
         n_massless: Effective number of massless neutrinos, N_ur.
         n_massive: Number of massive neutrinos, all of the same mass, deg_ncdm.
         neutrino_temperature: Of the massive neutrinos, relative to t_cmb, T_ncdm.
@@ -115,13 +115,13 @@ class Physics:
 
 @dataclass(frozen=True)
 class Lensing:
-    """Settings of the weak lensing spectra.
+    r"""Settings of the weak lensing spectra.
 
     Attributes:
         steps: Number of redshifts in the integrals. Their error is below 0.05%
             with 1000, and 0.4% with 200.
-        alignment_strength: C_1 rho_crit of the intrinsic alignment model, for
-            C_1 = 5e-14 Mpc^3 / (h^2 M_sun).
+        alignment_strength: :math:`C_1 \rho_\mathrm{crit}` of the intrinsic alignment
+            model, for :math:`C_1 = 5 \times 10^{-14}\,\mathrm{Mpc}^3 / (h^2 M_\odot)`.
         alignment_pivot: Redshift at which an intrinsic alignment that varies
             with redshift is normalised.
     """
@@ -133,14 +133,14 @@ class Lensing:
 
 @dataclass(frozen=True)
 class Training:
-    """Settings of the principal components and of the Gaussian Processes.
+    r"""Settings of the principal components and of the Gaussian Processes.
 
     The kernel parameters are for inputs scaled to [-1, 1] and targets of unit
     variance. The starting points are fixed, so training is reproducible if each
     worker uses one thread (OMP_NUM_THREADS=1).
 
     Attributes:
-        exact_in_linear: Parameters on which ln P_lin depends exactly, so that
+        exact_in_linear: Parameters on which :math:`\ln P_\mathrm{lin}` depends exactly, so that
             its GPs do not use them.
         pca_tolerance: For each component, the rms error of ln P allowed from
             leaving out principal components.
@@ -172,14 +172,15 @@ class Training:
 
 @dataclass(frozen=True)
 class BaryonFit:
-    """Fit of the baryon feedback in one simulation.
+    r"""Fit of the baryon feedback in one simulation.
 
     From Table 2 of Harnois-Deraps et al. 2014 (arXiv:1407.4301). Each term is a
-    polynomial in the scale factor a, given by its coefficients of a^2, a and 1.
+    polynomial in the scale factor :math:`a = 1 / (1 + z)`, given by its coefficients of
+    :math:`a^2`, :math:`a` and 1. See `emupk.baryons` for the formula.
 
     Attributes:
         a_z: The amplitude of the suppression.
-        b_z: How steeply it sets in with log10(k).
+        b_z: How steeply it sets in with :math:`\log_{10} k`.
         c_z: Where it sets in.
         d_z: The amplitude of the rise at large k.
         e_z: How steep that rise is.

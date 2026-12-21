@@ -1,9 +1,8 @@
 """Training of the emulator: a semi-parametric GP for each principal component.
 
-The formalism is P(k, z) = A(z) [1 + q(k, z)] P_lin(k, 0). Each GP is a
-second-order polynomial with a Gaussian prior on its coefficients, plus a
-residual with an RBF kernel. The coefficients are marginalised analytically and
-the kernel parameters maximise the evidence.
+Each GP is a second-order polynomial with a Gaussian prior on its coefficients, plus
+a residual with an RBF kernel (see `emupk.gp.GPBank`). The coefficients are
+marginalised analytically, and the kernel parameters maximise the evidence.
 """
 
 from multiprocessing import get_context
@@ -19,14 +18,14 @@ from emupk.model import Component, Model, log_primordial
 
 
 def log_parts(data: dict) -> dict[str, np.ndarray]:
-    """Splits the spectra into the components of the model.
+    r"""Splits the spectra into the components of the model.
 
     Args:
         data: The result of `emupk.simulate.simulate`.
 
     Returns:
-        Ln P_lin(k, 0), ln A(z) and ln(1 + q(k, z)) for every cosmology, by the name
-        of the component.
+        :math:`\ln P_\mathrm{lin}(k, 0)`, :math:`\ln A(z)` and
+        :math:`\ln[1 + q(k, z)]` for every cosmology, by the name of the component.
     """
     linear, nonlinear = np.log(data["linear"]), np.log(data["nonlinear"])
     linear_power = linear[:, :, 0]
@@ -36,7 +35,15 @@ def log_parts(data: dict) -> dict[str, np.ndarray]:
 
 
 def negative_log_evidence(params, y, prior, squares) -> tuple[float, np.ndarray]:
-    """Negative log-evidence of one GP, and its gradient.
+    r"""Negative log-evidence of one GP, and its gradient.
+
+    .. math::
+
+        -\ln p(\mathbf{y}) = \frac{1}{2}\mathbf{y}^\top \mathbf{K}^{-1} \mathbf{y}
+        + \frac{1}{2}\ln|\mathbf{K}| + \frac{n}{2}\ln 2\pi,
+
+    where :math:`\mathbf{K}` is the sum of the kernel, the covariance from the
+    polynomial and the noise.
 
     Args:
         params: Ln of the kernel variance, of the lengthscales and of the noise

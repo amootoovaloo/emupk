@@ -1,6 +1,26 @@
-"""Weak lensing angular power spectra from the emulator, in the Limber approximation.
+r"""Weak lensing angular power spectra from the emulator, in the Limber approximation.
 
-No CLASS run is needed: P(k, z) and the growth come from the emulator, and
+.. math::
+
+    C_\ell^{ij} = \int \mathrm{d}\chi\,\frac{W_i(\chi)\,W_j(\chi)}{\chi^2}\,
+    P\left(\frac{\ell + 1/2}{\chi}, z(\chi)\right)
+
+The kernel of each redshift bin is :math:`W_i = g_i - A_\mathrm{IA} I_i`, with the
+lensing efficiency
+
+.. math::
+
+    g_i(\chi) = \frac{3 \Omega_m H_0^2}{2 c^2}\,(1 + z)\,\chi
+    \int_\chi^\infty \mathrm{d}\chi'\,n_i(\chi')\,\frac{\chi' - \chi}{\chi'}
+
+and the intrinsic alignment kernel
+
+.. math::
+
+    I_i(\chi) = \frac{C_1 \rho_\mathrm{crit} \Omega_m}{D(z)}\,n_i(\chi),
+    \qquad D(z) = \sqrt{A(z)}.
+
+No CLASS run is needed: :math:`P(k, z)` and the growth come from the emulator, and
 distances from `emupk.background`.
 """
 
@@ -66,7 +86,11 @@ class RedshiftBins:
 
     @classmethod
     def smail(cls, z0, z: np.ndarray, alpha: float = 2.0, beta: float = 1.5) -> "RedshiftBins":
-        """Distributions proportional to z^alpha exp(-(z / z0)^beta).
+        r"""Distributions of the form of Smail et al. 1994.
+
+        .. math::
+
+            n(z) \propto z^\alpha \exp\left[-\left(\frac{z}{z_0}\right)^\beta\right]
 
         Args:
             z0: Characteristic redshift of each bin.
@@ -82,14 +106,14 @@ class RedshiftBins:
 
 @dataclass(frozen=True)
 class LensingSpectra:
-    """The terms of C_ell, each of shape (len(ells), nbins, nbins).
+    r"""The terms of :math:`C_\ell`, each of shape (len(ells), nbins, nbins).
 
     Attributes:
         ells: The multipoles.
         shear: Cosmic shear.
-        shear_intrinsic: Shear and intrinsic alignment, for an amplitude A_IA = 1,
+        shear_intrinsic: Shear and intrinsic alignment, for an amplitude :math:`A_\mathrm{IA} = 1`,
             given as a positive number.
-        intrinsic: Intrinsic alignment with itself, for A_IA = 1.
+        intrinsic: Intrinsic alignment with itself, for :math:`A_\mathrm{IA} = 1`.
     """
 
     ells: np.ndarray
@@ -98,10 +122,16 @@ class LensingSpectra:
     intrinsic: np.ndarray
 
     def total(self, a_ia: float = 0.0) -> np.ndarray:
-        """Observed spectrum, including intrinsic alignments.
+        r"""Observed spectrum, including intrinsic alignments.
+
+        .. math::
+
+            C_\ell = C_\ell^\mathrm{shear}
+            - A_\mathrm{IA}\,C_\ell^\mathrm{shear\text{-}intrinsic}
+            + A_\mathrm{IA}^2\,C_\ell^\mathrm{intrinsic}
 
         Args:
-            a_ia: Amplitude A_IA. A positive value lowers the spectrum, through the
+            a_ia: Amplitude :math:`A_\mathrm{IA}`. A positive value lowers the spectrum, through the
                 shear-intrinsic term.
 
         Returns:
@@ -176,11 +206,11 @@ class WeakLensing:
         baryon_model: str = "AGN",
         ia_slope: float = 0.0,
     ) -> Prediction:
-        """The observed C_ell, with its error and first derivatives.
+        r"""The observed :math:`C_\ell`, with its error and first derivatives.
 
-        The error follows the correlations over k and z of the error of P along the line
-        of sight. The derivatives include the dependence of distances, Omega_m and
-        growth on the parameters.
+        The error follows the correlations over :math:`k` and :math:`z` of the error of
+        :math:`P` along the line of sight. The derivatives include the dependence of
+        distances, :math:`\Omega_m` and growth on the parameters.
 
         Args:
             cosmo: Cosmological parameters, by name.
