@@ -104,7 +104,8 @@ formulas, and `emupk` evaluates all processes together. This is why it is fast.
 
 The error of $\ln P$ combines the predictive variance of every Gaussian Process, carried through the patterns, with the
 patterns that were left out. Both keep their correlations over $k$ and $z$, which matter for the lensing spectra. The
-{doc}`tutorial on errors <tutorials/02-errors>` shows them.
+{doc}`tutorial on errors <tutorials/02-errors>` shows how to get it, and {meth}`emupk.Emulator.log_pk_covariance` returns the full
+covariance.
 
 ## The training set
 

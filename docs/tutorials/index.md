@@ -6,7 +6,7 @@ always that of the current code. Only the last one needs CLASS.
 ::::{grid} 1 2 2 2
 :gutter: 3
 
-:::{grid-item-card} 1. The power spectrum
+:::{grid-item-card} 1. Power spectra
 :link: 01-power-spectrum
 :link-type: doc
 
@@ -17,14 +17,14 @@ Predict $A(z)$, $1 + q(k, z)$, $P_\mathrm{lin}(k, 0)$ and $P(k, z)$, and compare
 :link: 02-errors
 :link-type: doc
 
-Confidence intervals, and how the error is correlated over scales.
+The confidence interval of the emulator, and the errors of its three parts.
 :::
 
 :::{grid-item-card} 3. Derivatives
 :link: 03-derivatives
 :link-type: doc
 
-First and second derivatives with respect to the parameters, checked against CLASS.
+First derivatives with respect to the parameters, checked against CLASS.
 :::
 
 :::{grid-item-card} 4. Weak lensing
