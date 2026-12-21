@@ -11,20 +11,29 @@ derivatives.</p>
 
 ```{raw} html
 <div class="movie">
-  <video class="only-light" autoplay muted loop playsinline preload="auto" poster="_static/emupk-light.jpg"
-         aria-label="The power spectrum changes as each cosmological parameter changes. CLASS then agrees with the emulator.">
-    <source src="_static/emupk-light.mp4" type="video/mp4">
-  </video>
-  <video class="only-dark" autoplay muted loop playsinline preload="auto" poster="_static/emupk-dark.jpg"
-         aria-label="The power spectrum changes as each cosmological parameter changes. CLASS then agrees with the emulator.">
-    <source src="_static/emupk-dark.mp4" type="video/mp4">
-  </video>
+  <div id="emupk-demo">
+    <video class="only-light" muted loop playsinline preload="none" poster="_static/emupk-light.jpg"
+           aria-label="The power spectrum changes as each cosmological parameter changes. CLASS then agrees with the emulator.">
+      <source src="_static/emupk-light.mp4" type="video/mp4">
+    </video>
+    <video class="only-dark" muted loop playsinline preload="none" poster="_static/emupk-dark.jpg"
+           aria-label="The power spectrum changes as each cosmological parameter changes. CLASS then agrees with the emulator.">
+      <source src="_static/emupk-dark.mp4" type="video/mp4">
+    </video>
+  </div>
   <p>Every curve is a prediction of <code>emupk</code>. The dashed line is CLASS, for the cosmology where the dials stop.</p>
 </div>
-<script>
-  // respect visitors who prefer less motion
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
-    document.querySelectorAll(".movie video").forEach((v) => { v.autoplay = false; v.pause(); v.controls = true; });
+<script type="module">
+  const host = document.getElementById("emupk-demo");
+  try {
+    const { mount } = await import(new URL("_static/emupk-demo.js", location.href));
+    await mount(host, "_static");
+  } catch (error) {
+    // the film shows the same
+    console.warn("The interactive figure could not start.", error);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    host.querySelectorAll("video").forEach((video) => (still ? (video.controls = true) : video.play()));
+  }
 </script>
 ```
 

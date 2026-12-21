@@ -1,0 +1,130 @@
+{
+ "arrays": {
+  "k": {
+   "offset": 0,
+   "length": 300
+  },
+  "linear_power/inputs": {
+   "offset": 300,
+   "length": 3
+  },
+  "linear_power/centre": {
+   "offset": 303,
+   "length": 3
+  },
+  "linear_power/scale": {
+   "offset": 306,
+   "length": 3
+  },
+  "linear_power/x_train": {
+   "offset": 309,
+   "length": 3000
+  },
+  "linear_power/variance": {
+   "offset": 3309,
+   "length": 22
+  },
+  "linear_power/inverse_squares": {
+   "offset": 3331,
+   "length": 66
+  },
+  "linear_power/beta": {
+   "offset": 3397,
+   "length": 154
+  },
+  "linear_power/alpha": {
+   "offset": 3551,
+   "length": 22000
+  },
+  "linear_power/mean": {
+   "offset": 25551,
+   "length": 300
+  },
+  "linear_power/patterns": {
+   "offset": 25851,
+   "length": 6600
+  },
+  "nonlinear_boost/inputs": {
+   "offset": 32451,
+   "length": 5
+  },
+  "nonlinear_boost/centre": {
+   "offset": 32456,
+   "length": 5
+  },
+  "nonlinear_boost/scale": {
+   "offset": 32461,
+   "length": 5
+  },
+  "nonlinear_boost/x_train": {
+   "offset": 32466,
+   "length": 5000
+  },
+  "nonlinear_boost/variance": {
+   "offset": 37466,
+   "length": 29
+  },
+  "nonlinear_boost/inverse_squares": {
+   "offset": 37495,
+   "length": 145
+  },
+  "nonlinear_boost/beta": {
+   "offset": 37640,
+   "length": 319
+  },
+  "nonlinear_boost/alpha": {
+   "offset": 37959,
+   "length": 29000
+  },
+  "nonlinear_boost/mean": {
+   "offset": 66959,
+   "length": 300
+  },
+  "nonlinear_boost/patterns": {
+   "offset": 67259,
+   "length": 8700
+  },
+  "class": {
+   "offset": 75959,
+   "length": 300
+  }
+ },
+ "priors": {
+  "omega_cdm": [
+   0.1,
+   0.2
+  ],
+  "omega_b": [
+   0.019,
+   0.026
+  ],
+  "ln10^{10}A_s": [
+   2.85,
+   3.5
+  ],
+  "n_s": [
+   0.93,
+   1.1
+  ],
+  "h": [
+   0.64,
+   0.82
+  ]
+ },
+ "k_pivot": 0.05,
+ "start": {
+  "omega_cdm": 0.145,
+  "omega_b": 0.0225,
+  "ln10^{10}A_s": 3.15,
+  "n_s": 1.0,
+  "h": 0.72
+ },
+ "stop": {
+  "omega_cdm": 0.118,
+  "omega_b": 0.0205,
+  "ln10^{10}A_s": 3.38,
+  "n_s": 0.96,
+  "h": 0.78
+ },
+ "class_seconds": 16
+}

@@ -1,0 +1,334 @@
+// The interactive figure of the home page: emupk itself, evaluated in the browser.
+// tools/make_demo.py exports the trained model.
+
+/** The emulator at z = 0: a function from the parameters to P(k), and its wavenumbers. */
+export function buildModel(description, buffer) {
+  const all = new Float64Array(buffer);
+  const get = (name) => {
+    const { offset, length } = description.arrays[name];
+    return all.subarray(offset, offset + length);
+  };
+  const names = Object.keys(description.priors);
+  const k = get("k");
+  const logK = k.map(Math.log);
+  const parts = ["linear_power", "nonlinear_boost"].map((name) => {
+    const part = { sum: null };
+    for (const key of ["inputs", "centre", "scale", "x_train", "variance", "inverse_squares", "beta", "alpha", "mean", "patterns"])
+      part[key] = get(`${name}/${key}`);
+    part.d = part.inputs.length;
+    part.count = part.variance.length;
+    part.n = part.x_train.length / part.d;
+    return part;
+  });
+
+  /** Add ln of one component to `out`. */
+  function addComponent(part, theta, out) {
+    const { d, n, count } = part;
+    const x = Array.from({ length: d }, (_, i) => part.scale[i] * (theta[part.inputs[i]] - part.centre[i]));
+    const squares = new Float64Array(n * d);
+    for (let t = 0; t < n; t++)
+      for (let i = 0; i < d; i++) squares[t * d + i] = (part.x_train[t * d + i] - x[i]) ** 2;
+    for (let j = 0; j < out.length; j++) out[j] += part.mean[j];
+    for (let g = 0; g < count; g++) {
+      const b = g * (1 + 2 * d);
+      let weight = part.beta[b];
+      for (let i = 0; i < d; i++) weight += part.beta[b + 1 + i] * x[i] + part.beta[b + 1 + d + i] * x[i] * x[i];
+      let residual = 0;
+      for (let t = 0; t < n; t++) {
+        let distance = 0;
+        for (let i = 0; i < d; i++) distance += squares[t * d + i] * part.inverse_squares[g * d + i];
+        residual += Math.exp(-0.5 * distance) * part.alpha[g * n + t];
+      }
+      weight += part.variance[g] * residual;
+      for (let j = 0; j < out.length; j++) out[j] += weight * part.patterns[g * out.length + j];
+    }
+  }
+
+  function power(cosmo) {
+    const theta = names.map((name) => cosmo[name]);
+    const amplitude = cosmo["ln10^{10}A_s"], tilt = cosmo.n_s, shift = Math.log(cosmo.h / description.k_pivot);
+    const out = logK.map((value) => amplitude + tilt * (value + shift));
+    for (const part of parts) addComponent(part, theta, out);
+    return out.map(Math.exp);
+  }
+  return { k, names, power, classPower: get("class") };
+}
+
+const LABELS = {
+  omega_cdm: ["ω", "cdm", "how much dark matter there is"],
+  omega_b: ["ω", "b", "how much ordinary matter there is"],
+  "ln10^{10}A_s": ["A", "s", "how strong the first fluctuations were"],
+  n_s: ["n", "s", "how they were spread over scales"],
+  h: ["h", "", "how fast the Universe expands today"],
+};
+const DIGITS = { omega_cdm: 3, omega_b: 4, n_s: 3, h: 3 };
+const SUPERSCRIPT = "×10⁻⁹";
+const written = (name, value) =>
+  name === "ln10^{10}A_s" ? `${(Math.exp(value) / 10).toFixed(2)} ${SUPERSCRIPT}` : value.toFixed(DIGITS[name]);
+
+const WIDTH = 800, HEIGHT = 510;
+const PLOT = { left: 68, right: 782, top: 22, bottom: 322 };
+const DIAL = { y: 424, radius: 44, first: 118, step: 141 };
+const TRAIL = 12;
+const ease = (t) => ((t = Math.min(1, Math.max(0, t))), t * t * t * (t * (6 * t - 15) + 10));
+
+/** Make an SVG element. */
+function make(tag, attributes, parent, text) {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+  if (text !== undefined) element.textContent = text;
+  parent?.append(element);
+  return element;
+}
+
+/** Write a symbol with a subscript into a text element. */
+function symbol(parent, [letter, sub]) {
+  make("tspan", { "font-style": "italic" }, parent, letter);
+  if (sub) make("tspan", { dy: 5, "font-size": "70%" }, parent, sub);
+  return parent;
+}
+
+/** Where a dial points, for a value from 0 to 1. */
+const dialAngle = (fraction) => Math.PI * (1.25 - 1.5 * fraction);
+const dialPoint = (cx, fraction) => {
+  const angle = dialAngle(fraction);
+  return [cx + DIAL.radius * Math.cos(angle), DIAL.y - DIAL.radius * Math.sin(angle)];
+};
+function dialArc(cx, fraction) {
+  const [x0, y0] = dialPoint(cx, 0), [x1, y1] = dialPoint(cx, fraction);
+  return `M${x0} ${y0}A${DIAL.radius} ${DIAL.radius} 0 ${fraction * 1.5 > 1 ? 1 : 0} 1 ${x1} ${y1}`;
+}
+
+/** Put the figure into `host`. It plays by itself until someone turns a dial. */
+export async function mount(host, folder) {
+  const [description, buffer] = await Promise.all([
+    fetch(`${folder}/emupk-demo.json`).then((r) => r.json()),
+    fetch(`${folder}/emupk-demo.bin`).then((r) => r.arrayBuffer()),
+  ]);
+  const model = buildModel(description, buffer);
+  const { priors, start, stop } = description;
+  const cosmo = { ...start };
+  const fractionOf = (name) => (cosmo[name] - priors[name][0]) / (priors[name][1] - priors[name][0]);
+
+  // ---- the plot
+  const svg = make("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, class: "demo", role: "group" });
+  svg.setAttribute("aria-label", "The matter power spectrum today, with a dial for each cosmological parameter");
+  const xOf = (k) => PLOT.left + ((Math.log10(k) - Math.log10(model.k[0])) / (Math.log10(model.k.at(-1)) - Math.log10(model.k[0]))) * (PLOT.right - PLOT.left);
+  const xs = Array.from(model.k, (k) => xOf(k).toFixed(1));
+  let top = 1750;
+  const yOf = (value) => PLOT.bottom - (value / top) * (PLOT.bottom - PLOT.top);
+  const line = (values, count = values.length) => {
+    let path = "";
+    for (let j = 0; j < count; j++) path += `${j ? "L" : "M"}${xs[j]} ${yOf(values[j]).toFixed(1)}`;
+    return path;
+  };
+  const timesK = (values) => Float64Array.from(values, (value, j) => value * model.k[j]);
+
+  const axes = make("g", { class: "axes" }, svg);
+  make("path", { d: `M${PLOT.left} ${PLOT.top}V${PLOT.bottom}H${PLOT.right}`, fill: "none" }, axes);
+  for (const [k, text] of [[0.01, "0.01"], [0.1, "0.1"], [1, "1"], [10, "10"]]) {
+    make("path", { d: `M${xOf(k)} ${PLOT.bottom}v-5` }, axes);
+    make("text", { x: xOf(k), y: PLOT.bottom + 17, "text-anchor": "middle" }, axes, text);
+  }
+  const xTitle = make("text", { class: "x-title", x: (PLOT.left + PLOT.right) / 2, y: PLOT.bottom + 36, "text-anchor": "middle" }, axes);
+  make("tspan", { "font-style": "italic" }, xTitle, "k");
+  make("tspan", {}, xTitle, "  [h/Mpc]");
+  const yTitle = make("text", { transform: `translate(17 ${(PLOT.top + PLOT.bottom) / 2}) rotate(-90)`, "text-anchor": "middle" }, axes);
+  make("tspan", { "font-style": "italic" }, yTitle, "k P(k)");
+  make("tspan", {}, yTitle, "  [(Mpc/h)²]");
+  const ticks = make("g", {}, axes);
+  const drawTicks = () => {
+    ticks.replaceChildren();
+    const step = top > 2600 ? 1000 : 500;
+    for (let value = 0; value <= top; value += step) {
+      make("path", { d: `M${PLOT.left} ${yOf(value)}h5` }, ticks);
+      make("text", { x: PLOT.left - 7, y: yOf(value) + 4, "text-anchor": "end", class: "y-number" }, ticks, value);
+    }
+  };
+
+  let startCurve = timesK(model.power(start));
+  const classCurve = timesK(model.classPower);
+  const before = make("path", { class: "before" }, svg);
+  const trail = Array.from({ length: TRAIL }, () => make("path", { class: "trail" }, svg));
+  const curve = make("path", { class: "curve" }, svg);
+  const exact = make("path", { class: "exact" }, svg);
+  const meaning = make("text", { x: PLOT.left + 20, y: PLOT.top + 22, class: "meaning" }, svg);
+  const speed = make("g", { class: "speed", opacity: 0 }, svg);
+  // the name and its time in one line of text, so that they never overlap
+  const timing = (parent, y, name, nameClass) => {
+    const text = make("text", { x: PLOT.left + 20, y }, parent);
+    make("tspan", { class: nameClass }, text, name);
+    return make("tspan", { dx: 12 }, text);
+  };
+  const emulatorTime = timing(speed, PLOT.top + 22, "emupk", "name");
+  const classLine = make("g", {}, speed);
+  timing(classLine, PLOT.top + 49, "CLASS", "name exact-name").textContent = `${description.class_seconds} seconds`;
+
+  const say = (name) => {
+    meaning.replaceChildren();
+    if (!name) return;
+    symbol(meaning, LABELS[name]);
+    make("tspan", { dy: LABELS[name][1] ? -5 : 0 }, meaning, `:  ${LABELS[name][2]}`);
+  };
+
+  // ---- the dials
+  const dials = {};
+  model.names.forEach((name, n) => {
+    const cx = DIAL.first + n * DIAL.step;
+    const group = make("g", { class: "dial", tabindex: 0, role: "slider" }, svg);
+    group.setAttribute("aria-label", `${name}: ${LABELS[name][2]}`);
+    group.setAttribute("aria-valuemin", priors[name][0]);
+    group.setAttribute("aria-valuemax", priors[name][1]);
+    make("circle", { cx, cy: DIAL.y, r: DIAL.radius + 22, class: "target" }, group);
+    make("circle", { cx, cy: DIAL.y, r: DIAL.radius - 9, class: "ring" }, group);
+    make("path", { d: dialArc(cx, 1), class: "track" }, group);
+    const arc = make("path", { class: "arc" }, group);
+    const knob = make("circle", { r: 7.5, class: "knob" }, group);
+    symbol(make("text", { x: cx, y: DIAL.y + 5, "text-anchor": "middle", class: "label" }, group), LABELS[name]);
+    const value = make("text", { x: cx, y: DIAL.y + 62, "text-anchor": "middle", class: "value" }, group);
+    dials[name] = { group, update(active) {
+      const fraction = fractionOf(name), [x, y] = dialPoint(cx, fraction);
+      arc.setAttribute("d", dialArc(cx, Math.max(fraction, 0.001)));
+      knob.setAttribute("cx", x);
+      knob.setAttribute("cy", y);
+      knob.setAttribute("r", 7.5 + 2.5 * active);
+      value.textContent = written(name, cosmo[name]);
+      group.setAttribute("aria-valuenow", cosmo[name].toPrecision(4));
+      group.setAttribute("aria-valuetext", written(name, cosmo[name]));
+    } };
+
+    const set = (fraction) => {
+      const [low, high] = priors[name];
+      takeOver(name);
+      cosmo[name] = low + Math.min(1, Math.max(0, fraction)) * (high - low);
+    };
+    let held = false;
+    const follow = (event) => {
+      const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      let angle = Math.atan2(DIAL.y - point.y, point.x - cx);
+      if (angle < -Math.PI / 2) angle += 2 * Math.PI;
+      const fraction = (1.25 * Math.PI - angle) / (1.5 * Math.PI);
+      // do not jump over the gap at the bottom of the dial
+      if (event.type === "pointerdown" || Math.abs(fraction - fractionOf(name)) < 0.5) set(fraction);
+    };
+    group.addEventListener("pointerdown", (event) => { held = true; group.setPointerCapture(event.pointerId); group.focus({ preventScroll: true }); follow(event); });
+    group.addEventListener("pointermove", (event) => held && follow(event));
+    for (const type of ["pointerup", "pointercancel"]) group.addEventListener(type, () => (held = false));
+    group.addEventListener("keydown", (event) => {
+      const move = { ArrowUp: 0.02, ArrowRight: 0.02, ArrowDown: -0.02, ArrowLeft: -0.02, PageUp: 0.1, PageDown: -0.1 }[event.key];
+      if (move === undefined && event.key !== "Home" && event.key !== "End") return;
+      event.preventDefault();
+      set(event.key === "Home" ? 0 : event.key === "End" ? 1 : fractionOf(name) + move);
+    });
+  });
+
+  const bar = document.createElement("div");
+  bar.className = "demo-bar";
+  const hint = document.createElement("span");
+  const button = document.createElement("button");
+  button.type = "button";
+  bar.append(hint, button);
+  host.replaceChildren(svg, bar);
+
+  // ---- drawing
+  let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let past = [], lastTrail = 0, active = null, milliseconds = 1, dirty = true, clock = 0, last = 0, visible = true;
+
+  function draw(now, scene) {
+    const begin = performance.now();
+    const values = timesK(model.power(cosmo));
+    milliseconds += 0.08 * (performance.now() - begin - milliseconds);
+    const wanted = Math.max(1750, 1.18 * Math.max(...values));
+    if (Math.abs(wanted - top) > 2) { top += 0.25 * (wanted - top); dirty = true; } else top = wanted;
+    drawTicks();
+    if (now - lastTrail > 55) { past.unshift(values); past.length = Math.min(past.length, TRAIL); lastTrail = now; }
+    trail.forEach((path, n) => {
+      path.setAttribute("d", past[n] ? line(past[n]) : "");
+      path.setAttribute("opacity", 0.55 * (1 - n / TRAIL) ** 1.5);
+    });
+    curve.setAttribute("d", line(values));
+    before.setAttribute("d", playing ? "" : line(startCurve));
+    exact.setAttribute("d", scene.drawn > 0 ? line(classCurve, Math.max(1, Math.round(scene.drawn * classCurve.length))) : "");
+    exact.setAttribute("opacity", scene.shown);
+    meaning.setAttribute("opacity", scene.meaning);
+    speed.setAttribute("opacity", scene.speed);
+    classLine.setAttribute("opacity", playing ? 1 : 0);
+    emulatorTime.textContent = playing ? "about 1 millisecond" : `${milliseconds.toFixed(1)} ms, in your browser`;
+    for (const [name, dial] of Object.entries(dials)) dial.update(name === active ? 1 : 0);
+  }
+
+  // the same scenes as the film of tools/make_animation.py, in seconds
+  const HOLD = 0.6, SWEEP = 1.5, MOVE = 1.3, DRAW = 0.9, COMPARE = 1.9, BACK = 1.1;
+  const sweeps = HOLD + SWEEP * model.names.length, total = sweeps + MOVE + DRAW + COMPARE + BACK;
+  const between = (a, b, t) => { for (const name of model.names) cosmo[name] = a[name] + ease(t) * (b[name] - a[name]); };
+  function sceneAt(time) {
+    const scene = { drawn: 0, shown: 1, meaning: 0, speed: 0 };
+    active = null;
+    if (time < HOLD) Object.assign(cosmo, start);
+    else if (time < sweeps) {
+      const n = Math.floor((time - HOLD) / SWEEP), t = (time - HOLD) / SWEEP - n;
+      active = model.names[n];
+      const reach = 0.88 * Math.min(start[active] - priors[active][0], priors[active][1] - start[active]);
+      Object.assign(cosmo, start);
+      cosmo[active] += reach * Math.sin(2 * Math.PI * ease(t));
+      say(active);
+      scene.meaning = Math.min(1, 6 * t, 6 * (1 - t));
+    } else if ((time -= sweeps) < MOVE) between(start, stop, time / MOVE);
+    else if ((time -= MOVE) < DRAW + COMPARE) {
+      Object.assign(cosmo, stop);
+      scene.drawn = ease(time / DRAW);
+      scene.speed = ease((2 * time) / DRAW - 1);
+    } else {
+      const t = (time - DRAW - COMPARE) / BACK;
+      between(stop, start, t);
+      scene.drawn = 1;
+      scene.shown = scene.speed = Math.max(0, 1 - 4 * t);
+    }
+    return scene;
+  }
+
+  /** Stop the film, and remember this cosmology as the start. */
+  function stopHere() {
+    playing = false;
+    past = [];
+    startCurve = timesK(model.power(cosmo));
+  }
+  function takeOver(name) {
+    if (playing) stopHere();
+    active = name;
+    say(null);
+    dirty = true;
+    describe();
+  }
+  function describe() {
+    hint.textContent = playing ? "Turn a dial yourself: the emulator runs in your browser." : active ? `${LABELS[active][2]}. The grey line is where you started.` : "Turn a dial: the emulator runs in your browser.";
+    hint.textContent = hint.textContent[0].toUpperCase() + hint.textContent.slice(1);
+    button.textContent = playing ? "Pause" : "Play";
+  }
+  button.addEventListener("click", () => {
+    active = null;
+    if (playing) stopHere();
+    else [playing, clock, past] = [true, 0, []];
+    dirty = true;
+    describe();
+  });
+  new IntersectionObserver(([entry]) => (visible = entry.isIntersecting)).observe(svg);
+
+  function frame(now) {
+    const elapsed = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (visible && playing) {
+      clock = (clock + elapsed) % total;
+      draw(now, sceneAt(clock));
+    } else if (visible && (dirty || past.length)) {
+      dirty = false;
+      draw(now, { drawn: 0, shown: 0, meaning: 0, speed: 1 });
+      // let the trail fade once the dial is still
+      if (past.length > 1 && past.every((values) => values[0] === past[0][0] && values[150] === past[0][150])) past = [];
+    }
+    requestAnimationFrame(frame);
+  }
+  describe();
+  requestAnimationFrame((now) => { last = now; frame(now); });
+  return { cosmo, model };
+}
