@@ -51,3 +51,6 @@ div.highlight, div.highlight pre { border-radius: 8px; }
 /* justified text, except in tables, cards and code, where the lines are too short */
 article p, article li, article dd { text-align: justify; hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 9 4 4; }
 article table p, article th, article td, article .sd-card p, article pre, article .hero, article dl.field-list dd p { text-align: left; hyphens: manual; -webkit-hyphens: manual; }
+
+/* signatures of the API: never justified or hyphenated */
+article dl.py dt { text-align: left; hyphens: manual; -webkit-hyphens: manual; }

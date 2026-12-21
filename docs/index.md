@@ -85,11 +85,16 @@ challenges-and-changes
 
 ```{toctree}
 :hidden:
-:caption: Reference
+:caption: API
 
-reference/emulator
-reference/lensing
-reference/training
-reference/internals
+api/emulator
+api/lensing
+api/settings
+```
+
+```{toctree}
+:hidden:
+:caption: About
+
 citation
 ```

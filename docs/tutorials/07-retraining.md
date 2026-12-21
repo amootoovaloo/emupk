@@ -17,7 +17,7 @@ pip install ".[class]"
 
 ## 2. Choose the settings
 
-Everything is in `emupk/config.py`. The prior box and the grid are in {class}`~emupk.config.Setup`:
+Everything is in `emupk/config.py`. The prior box and the grid are in {class}`~emupk.Setup`:
 
 ```python
 priors = {

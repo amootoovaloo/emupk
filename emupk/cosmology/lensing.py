@@ -144,13 +144,13 @@ class WeakLensing:
     """Tomographic lensing spectra from an emulator.
 
     Args:
-        emulator: The emulator of P(k, z).
+        emulator: The emulator of :math:`P(k, z)`.
         bins: Redshift distributions of the sources.
         ells: The multipoles.
         steps: Number of redshifts in the integrals.
 
     Attributes:
-        emulator: The emulator of P(k, z).
+        emulator: The emulator of :math:`P(k, z)`.
         ells: The multipoles.
 
     Raises:
@@ -167,14 +167,14 @@ class WeakLensing:
         self.ells = np.atleast_1d(np.asarray(ells, dtype=float))
 
     def spectra(self, cosmo: dict, a_bary: float = 0.0, baryon_model: str = "AGN", ia_slope: float = 0.0):
-        """Every term of the spectra separately, without errors.
+        r"""Every term of the spectra separately, without errors.
 
         Args:
             cosmo: Cosmological parameters, by name.
             a_bary: Amplitude of the baryon feedback.
             baryon_model: "AGN", "REF" or "DBLIM".
-            ia_slope: Makes the intrinsic alignment vary with redshift, as
-                ((1 + z) / 1.3)^-ia_slope.
+            ia_slope: Slope :math:`\eta` of the intrinsic alignment with redshift, which
+                varies as :math:`[(1 + z) / 1.3]^{-\eta}`.
 
         Returns:
             The terms, as `LensingSpectra`.
@@ -219,8 +219,8 @@ class WeakLensing:
             a_ia: Amplitude of the intrinsic alignments.
             a_bary: Amplitude of the baryon feedback.
             baryon_model: "AGN", "REF" or "DBLIM".
-            ia_slope: Makes the intrinsic alignment vary with redshift, as
-                ((1 + z) / 1.3)^-ia_slope.
+            ia_slope: Slope :math:`\eta` of the intrinsic alignment with redshift, which
+                varies as :math:`[(1 + z) / 1.3]^{-\eta}`.
 
         Returns:
             The prediction, of shape (len(ells), nbins, nbins).

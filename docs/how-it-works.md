@@ -86,6 +86,17 @@ is semi-parametric, with two terms:
   marginalised analytically.
 - a **kernel** (RBF, with one lengthscale for each parameter), which describes what the polynomial misses.
 
+The mean prediction for the scaled parameters $\mathbf{x}$, from the $N$ training points $\mathbf{x}_n$, is
+
+$$
+f(\mathbf{x}) = \boldsymbol\phi(\mathbf{x})^\top \boldsymbol\beta + \sum_{n=1}^{N} k(\mathbf{x}, \mathbf{x}_n)\,\alpha_n,
+\qquad
+k(\mathbf{x}, \mathbf{x}') = \sigma^2 \exp\left[-\frac{1}{2} \sum_i \frac{(x_i - x_i')^2}{\ell_i^2}\right],
+$$
+
+where $\boldsymbol\phi = (1, \mathbf{x}, \mathbf{x}^2)$ are the terms of the polynomial, $\boldsymbol\beta$ its coefficients and
+$\alpha_n$ the weights of the kernel.
+
 The kernel parameters are those that maximise the evidence. Mean, variance and derivatives of the prediction all have simple
 formulas, and `emupk` evaluates all processes together. This is why it is fast.
 
@@ -103,8 +114,23 @@ chosen.
 
 ## Weak lensing
 
-The lensing spectra use the Limber approximation, with $k = (\ell + 1/2) / \chi$. Distances are computed for a flat universe with
-massive neutrinos, without CLASS. Intrinsic alignments follow the non-linear alignment model.
+The lensing spectra of two redshift bins are an integral of $P(k, z)$ over the comoving distance $\chi$, in the Limber
+approximation:
+
+$$
+C_\ell^{ij} = \int \mathrm{d}\chi\,\frac{W_i(\chi)\,W_j(\chi)}{\chi^2}\,P\left(\frac{\ell + 1/2}{\chi}, z(\chi)\right).
+$$
+
+The kernel of each bin is $W_i = g_i - A_\mathrm{IA} I_i$, with the lensing efficiency and the intrinsic alignment
+
+$$
+g_i(\chi) = \frac{3 \Omega_m H_0^2}{2 c^2}\,(1 + z)\,\chi \int_\chi^\infty \mathrm{d}\chi'\,n_i(\chi')\,
+\frac{\chi' - \chi}{\chi'},
+\qquad
+I_i(\chi) = \frac{C_1 \rho_\mathrm{crit} \Omega_m}{\sqrt{A(z)}}\,n_i(\chi).
+$$
+
+Distances are computed for a flat universe with massive neutrinos, without CLASS.
 
 The derivatives of the spectra are analytic. They include how distances, $\Omega_m$ and the growth depend on the parameters, and
 that $k$ changes with the distance at fixed $\ell$. The error is integrated along the line of sight with its correlations.

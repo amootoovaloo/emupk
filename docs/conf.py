@@ -36,6 +36,7 @@ autodoc_mock_imports = ["classy"]
 autodoc_member_order = "bysource"
 autodoc_typehints = "none"
 napoleon_use_ivar = True
+napoleon_attr_annotations = False  # describe the attributes without their types
 intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
     "numpy": ("https://numpy.org/doc/stable", None),
@@ -90,3 +91,12 @@ html_theme_options = {
         "color-api-pre-name": "#8d96a7",
     },
 }
+
+
+def setup(app):
+    """Call the attributes of a class "Attributes" instead of "Variables"."""
+    from sphinx.domains.python import PyObject
+
+    for field in PyObject.doc_field_types:
+        if field.name == "variable":
+            field.label = "Attributes"
