@@ -9,6 +9,25 @@ hide-toc: true
 derivatives.</p>
 ```
 
+```{raw} html
+<div class="movie">
+  <video class="only-light" autoplay muted loop playsinline preload="auto" poster="_static/emupk-light.jpg"
+         aria-label="The power spectrum changes as each cosmological parameter changes. CLASS then agrees with the emulator.">
+    <source src="_static/emupk-light.mp4" type="video/mp4">
+  </video>
+  <video class="only-dark" autoplay muted loop playsinline preload="auto" poster="_static/emupk-dark.jpg"
+         aria-label="The power spectrum changes as each cosmological parameter changes. CLASS then agrees with the emulator.">
+    <source src="_static/emupk-dark.mp4" type="video/mp4">
+  </video>
+  <p>Every curve is a prediction of <code>emupk</code>. The dashed line is CLASS, for the cosmology where the dials stop.</p>
+</div>
+<script>
+  // respect visitors who prefer less motion
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+    document.querySelectorAll(".movie video").forEach((v) => { v.autoplay = false; v.pause(); v.controls = true; });
+</script>
+```
+
 Computing the non-linear matter power spectrum $P(k, z)$ with CLASS takes seconds. A Bayesian analysis needs it many
 thousands of times. `emupk` learns it with Gaussian Processes, and predicts it in about a millisecond.
 
@@ -18,12 +37,6 @@ $$
 P(k, z) = \underbrace{A(z)}_\text{growth}\;\underbrace{[1 + q(k, z)]}_\text{non-linear boost}\;
 \underbrace{P_\mathrm{lin}(k, 0)}_\text{linear power today}
 $$
-
-```{image} ../examples/figures/04_power.png
-:alt: P(k, z) of the emulator (solid) and of CLASS (dashed) at three redshifts
-:width: 620px
-:align: center
-```
 
 ```python
 from emupk import Emulator

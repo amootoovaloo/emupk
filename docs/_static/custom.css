@@ -54,3 +54,8 @@ article table p, article th, article td, article .sd-card p, article pre, articl
 
 /* signatures of the API: never justified or hyphenated */
 article dl.py dt { text-align: left; hyphens: manual; -webkit-hyphens: manual; }
+
+/* the animation of the home page */
+.movie { margin: 1.2rem 0 1.8rem; }
+.movie video { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--color-background-border); }
+.movie p { font-size: .88rem; text-align: center; color: var(--color-foreground-secondary); margin: .4rem 0 0; }
