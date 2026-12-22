@@ -8,7 +8,7 @@ kernelspec:
   name: python3
 ---
 
-# Challenges and Changes
+# Challenges
 
 This page explains how the training set is made with CLASS, and how this version of `emupk` differs from the one in the papers.
 
