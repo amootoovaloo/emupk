@@ -52,7 +52,7 @@ html_baseurl = "https://amootoovaloo.github.io/emupk/"
 html_static_path = ["_static"]
 templates_path = ["_templates"]
 html_css_files = ["custom.css"]
-html_favicon = "_static/logo.svg"
+html_favicon = "_static/favicon.png"
 pygments_style = "friendly"
 pygments_dark_style = "github-dark"
 html_copy_source = False
@@ -63,8 +63,8 @@ FONTS = {
     "font-stack--monospace": "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
 }
 html_theme_options = {
-    "light_logo": "logo.svg",
-    "dark_logo": "logo.svg",
+    "light_logo": "emupk-icon.png",
+    "dark_logo": "emupk-icon.png",
     "source_repository": "https://github.com/amootoovaloo/emupk/",
     "source_branch": "main",
     "source_directory": "docs/",

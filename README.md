@@ -1,6 +1,6 @@
-# emupk
+<p align="center"><img src="docs/_static/emupk-lockup.png" alt="emupk" width="420"></p>
 
-**An emulator of the 3D matter power spectrum and weak lensing**
+<p align="center"><b>An emulator of the 3D matter power spectrum and weak lensing</b></p>
 
 [![Documentation](https://img.shields.io/badge/docs-amootoovaloo.github.io%2Femupk-1f5eb8)](https://amootoovaloo.github.io/emupk/)
 [![arXiv](https://img.shields.io/badge/arXiv-2005.06551-red)](https://arxiv.org/abs/2005.06551)
